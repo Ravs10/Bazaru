@@ -1290,8 +1290,10 @@ export default function Home() {
               </div>
             </div>
           </div>
-        )
-                {/* ================= ADMIN MODAL (WITH LEVEL 3 + BLOCK FIX) ================= */}
+        )}
+
+        {/* ================= ADMIN MODAL (WITH LEVEL 3 + BLOCK FIX) ================= */}
+          
         {showAdmin && (
           <div className="bz-modal" onClick={() => setShowAdmin(false)}>
             <div className="bz-modal-card" style={{ maxWidth: 720 }} onClick={e => e.stopPropagation()}>
