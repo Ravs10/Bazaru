@@ -51,7 +51,7 @@ const getReviews = (id) => {
 };
 
 /* ============================================================
-   GLOBAL CSS - TERA PURA PURANA CSS YAHI RAHEGA, KUCH NAHI HATAYA
+   GLOBAL CSS - All previous CSS retained, nothing removed
 ============================================================ */
 const CSS = `
 .bz-app{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f1f3f6;color:#0f172a;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
@@ -151,7 +151,7 @@ const CSS = `
 .bz-drawer{position:fixed;top:0;bottom:0;left:0;width:305px;max-width:86vw;background:#fff;z-index:200;box-shadow:0 0 50px rgba(0,0,0,.3);animation:bzSlideL .32s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;overflow-y:auto}
 .bz-drawer.right{left:auto;right:0;width:410px;max-width:93vw;animation:bzSlideR .32s cubic-bezier(.22,1,.36,1)}
 .bz-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;background:linear-gradient(135deg,#4338ca,#7c3aed,#db2777);color:#fff;position:sticky;top:0;z-index:2}
-.bz-drawer-head h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.bz-drawer-head h3{fontSize:16px;font-weight:800;display:flex;align-items:center;gap:8px}
 .bz-close{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);border:none;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;transition:.25s}
 .bz-close:hover{background:rgba(255,255,255,.38);transform:rotate(90deg)}
 .bz-drawer-user{display:flex;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(135deg,#eef2ff,#f5f3ff);border-bottom:1px solid #e2e8f0}
@@ -291,18 +291,100 @@ export default function Home() {
   const [newAnnouncement, setNewAnnouncement] = useState("");
   const [banList, setBanList] = useState([]);
 
-  // === NEW: Cashback + Block-By Fix ===
+  // === CASHBACK + COIN HISTORY + USER DASHBOARD ===
   const [walletBalance, setWalletBalance] = useState(0);
   const [orderIdInput, setOrderIdInput] = useState("");
+  const [orderScreenshot, setOrderScreenshot] = useState("");
+  const [coinHistory, setCoinHistory] = useState([]);
+  const [cashbackHistory, setCashbackHistory] = useState([]);
+  const [showDashboard, setShowDashboard] = useState(false);
+  const [dashboardConfig, setDashboardConfig] = useState({ enabled: true, showWallet: true, showCoinHistory: true, showCashback: true, showLevel: true, welcomeMessage: "Welcome to your BAZARU Dashboard! Earn coins, track cashback and grow your rewards." });
+  const [userDashboardEnabled, setUserDashboardEnabled] = useState(true);
+  const [coinAdjustTarget, setCoinAdjustTarget] = useState(null);
+  const [coinAdjustAmount, setCoinAdjustAmount] = useState("");
+  const [coinAdjustMode, setCoinAdjustMode] = useState("add");
+  const [coinAdjustReason, setCoinAdjustReason] = useState("");
 
   const notify = (msg, type = "success") => setToast({ msg, type, id: Date.now() });
 
-  // Helper: Kya ye user Super Admin ne block kiya hai? To sirf Super Admin hi unblock kar sakta hai
   const isBlockedBySuperAdmin = (u) => u?.blocked_by === "super_admin" || u?.blocked_by === "super";
   const canUnblockUser = (u) => {
     if (!u?.is_blocked) return false;
     if (isBlockedBySuperAdmin(u)) return user?.email === ADMIN_EMAIL;
-    return true; // purana block ya admin-request wala - super admin to kar hi sakta hai, normal admin bhi request se
+    return true;
+  };
+
+  /* ---------- COIN HISTORY LOGGER ---------- */
+  const logCoinHistory = async (targetUser, type, coinsChange, amount, orderId, note) => {
+    try {
+      await supabase.from("coin_history").insert([{
+        user_id: targetUser?.id || user?.id,
+        email: targetUser?.email || user?.email,
+        type: type,
+        coins_change: coinsChange || 0,
+        amount: amount || 0,
+        order_id: orderId || null,
+        note: note || ""
+      }]);
+    } catch (e) { console.log("Coin history log skipped:", e?.message); }
+  };
+
+  const loadCoinHistory = async (targetId) => {
+    const uid = targetId || user?.id;
+    if (!uid) return;
+    try {
+      const { data } = await supabase.from("coin_history").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(100);
+      if (data) setCoinHistory(data);
+    } catch (e) {}
+  };
+
+  const loadCashbackHistory = async (targetId) => {
+    const uid = targetId || user?.id;
+    if (!uid) return;
+    try {
+      const { data } = await supabase.from("approvals").select("*").eq("target_id", uid).eq("type", "cashback").order("created_at", { ascending: false }).limit(50);
+      if (data) setCashbackHistory(data);
+    } catch (e) {}
+  };
+
+  const loadDashboardConfig = async () => {
+    try {
+      const { data } = await supabase.from("dashboard_config").select("*").eq("key", "global").single();
+      if (data?.value) setDashboardConfig({ enabled: true, showWallet: true, showCoinHistory: true, showCashback: true, showLevel: true, welcomeMessage: "Welcome to your BAZARU Dashboard! Earn coins, track cashback and grow your rewards.", ...data.value });
+    } catch (e) {}
+    try {
+      if (user?.id) {
+        const { data: prof } = await supabase.from("profiles").select("dashboard_enabled").eq("id", user.id).single();
+        if (prof) setUserDashboardEnabled(prof.dashboard_enabled !== false);
+      }
+    } catch (e) {}
+  };
+
+  const saveDashboardConfig = async (newConfig) => {
+    if (!isSuperAdmin) return notify("Only Super Admin can control Dashboard settings!", "error");
+    setDashboardConfig(newConfig);
+    try {
+      await supabase.from("dashboard_config").upsert({ key: "global", value: newConfig }, { onConflict: "key" });
+      notify("Dashboard settings saved");
+    } catch (e) { notify("Saved locally. Dashboard table not found, please run SQL.", "error"); }
+  };
+
+  const toggleUserDashboard = async (targetUser, enabled) => {
+    if (!isSuperAdmin && !isAdmin) return notify("Only Admin can control User Dashboard!", "error");
+    const { error } = await supabase.from("profiles").update({ dashboard_enabled: enabled }).eq("id", targetUser.id);
+    if (error) return notify("Error: " + error.message, "error");
+    notify(enabled ? "User Dashboard Enabled" : "User Dashboard Disabled for this user");
+    loadAllUsers();
+  };
+
+  const openDashboard = async () => {
+    if (!user) return notify("Please Login first!", "error");
+    if (!dashboardConfig.enabled) return notify("Dashboard is currently disabled by Admin.", "error");
+    if (!userDashboardEnabled && !isSuperAdmin) return notify("Your Dashboard is disabled by Admin. Please contact support.", "error");
+    await loadCoinHistory();
+    await loadCashbackHistory();
+    await loadWallet();
+    setShowDashboard(true);
   };
 
   /* ---------- LOGIN HISTORY ---------- */
@@ -347,7 +429,7 @@ export default function Home() {
     const { error } = await supabase.auth.signUp({ email: email.trim(), password });
     setAuthLoading(false);
     if (error) return notify(error.message, "error");
-    notify("Account created! Now Login ✅");
+    notify("Account created! Now Login");
     setAuthMode("login");
   };
 
@@ -368,24 +450,25 @@ export default function Home() {
     setUser(u);
     setCoins(prof?.coins || 0);
     setWalletBalance(prof?.wallet_balance || 0);
+    setUserDashboardEnabled(prof?.dashboard_enabled !== false);
     if (prof?.is_admin === true || data.user.email === ADMIN_EMAIL) setIsAdmin(true);
     setShowLogin(false); setPassword("");
     await recordLogin(data.user, prof);
-    notify(`Welcome, ${u.name}! 👋`);
+    notify(`Welcome, ${u.name}!`);
   };
 
   const handleForgot = async () => {
     if (!email.includes("@")) return notify("Enter email first, then press Forgot", "error");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
     if (error) return notify(error.message, "error");
-    notify("Reset link sent to your email! 📧 Check your inbox");
+    notify("Reset link sent to your email! Check your inbox");
   };
 
   const handleChangePassword = async () => {
     if (newPassword.length < 6) return notify("New password must be 6+ characters", "error");
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) return notify(error.message, "error");
-    notify("Password changed ✅");
+    notify("Password changed");
     setNewPassword("");
   };
 
@@ -393,7 +476,7 @@ export default function Home() {
     if (newPassword.length < 6) return notify("Password must be at least 6 characters", "error");
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) return notify(error.message, "error");
-    notify("Password changed! Now Login ✅");
+    notify("Password changed! Now Login");
     setShowResetPassword(false);
     setNewPassword("");
     setShowLogin(true);
@@ -405,7 +488,7 @@ export default function Home() {
     notify("Logged out", "error");
   };
 
-  /* ---------- ADMIN - POWERFUL ---------- */
+  /* ---------- ADMIN ---------- */
   const isSuperAdmin = user?.email === ADMIN_EMAIL;
 
   const loadAllUsers = async () => {
@@ -418,8 +501,6 @@ export default function Home() {
     const { data } = await supabase.from("profiles").select("wallet_balance").eq("id", user.id).single();
     if (data) setWalletBalance(data.wallet_balance || 0);
   };
-
-  /* === LEVEL 3.1: PERMISSIONS + BAN + ANNOUNCEMENT === */
 
   const loadPerms = async () => {
     if (!user) return;
@@ -474,19 +555,18 @@ export default function Home() {
       blocked_by: "super_admin",
     }).eq("id", banTarget.id);
     if (error) return notify("Ban failed: " + error.message, "error");
-    notify(`${banTarget.email} banned for ${days} days ⛔ (Only Super Admin can unblock)`);
+    notify(`${banTarget.email} banned for ${days} days (Only Super Admin can unblock)`);
     setBanTarget(null); setBanReason(""); setBanDays("7");
     loadAllUsers(); loadBanList();
   };
 
   const unbanUser = async (u) => {
-    // FIX: Super Admin ke block ko sirf Super Admin hi khol sakta hai
     if (isBlockedBySuperAdmin(u) && !isSuperAdmin) {
-      return notify("Ye user Super Admin ne block kiya hai. Sirf Super Admin hi unblock kar sakta hai! ⛔", "error");
+      return notify("This user was blocked by Super Admin. Only Super Admin can unblock!", "error");
     }
     const { error } = await supabase.from("profiles").update({ is_blocked: false, banned_until: null, ban_reason: null, blocked_by: null }).eq("id", u.id);
     if (error) return notify("Unban failed: " + error.message, "error");
-    notify("User unbanned ✅");
+    notify("User unbanned");
     loadAllUsers(); loadBanList();
   };
 
@@ -504,7 +584,7 @@ export default function Home() {
       try {
         await supabase.from("site_settings").upsert({ key: "announcement", value: newAnnouncement, updated_at: new Date().toISOString() }, { onConflict: "key" });
       } catch (e) { console.log("site_settings save skipped:", e?.message); }
-      notify("Announcement saved ✅");
+      notify("Announcement saved");
     } catch (e) { notify("Save failed", "error"); }
   };
 
@@ -512,7 +592,7 @@ export default function Home() {
     if (!isSuperAdmin) return notify("Only Super Admin can change permissions", "error");
     const { error } = await supabase.from("profiles").update({ admin_role: role, admin_perms: perms }).eq("id", targetId);
     if (error) return notify("Error: " + error.message, "error");
-    notify("Permissions updated ✅");
+    notify("Permissions updated");
     loadAllUsers();
   };
 
@@ -539,25 +619,50 @@ export default function Home() {
       status: 'pending'
     }]);
     if (error) return notify("Error: " + error.message, "error");
-    notify("Request sent to Super Admin! ✅ Wait for approval");
+    notify("Request sent to Super Admin! Wait for approval");
     loadApprovals();
+  };
+
+  /* === SUPER ADMIN COIN CONTROL - Add / Remove / Set / Reset === */
+  const adjustCoinsBySuperAdmin = async () => {
+    if (!isSuperAdmin) return notify("Only Super Admin can manipulate coins!", "error");
+    if (!coinAdjustTarget) return notify("Select a user first", "error");
+    const amt = Number(coinAdjustAmount);
+    if (!coinAdjustAmount || isNaN(amt)) return notify("Enter a valid coin amount", "error");
+    const { data: prof } = await supabase.from("profiles").select("coins").eq("id", coinAdjustTarget.id).single();
+    const current = prof?.coins || 0;
+    let newTotal = current;
+    let change = 0;
+    let logType = "admin_adjust";
+    let note = coinAdjustReason.trim() || "Adjusted by Super Admin";
+    if (coinAdjustMode === "add") { newTotal = current + amt; change = amt; }
+    if (coinAdjustMode === "remove") { newTotal = Math.max(0, current - amt); change = -(current - newTotal); }
+    if (coinAdjustMode === "set") { newTotal = Math.max(0, amt); change = newTotal - current; note = `Coins set to ${newTotal} by Super Admin. ${note}`; }
+    if (coinAdjustMode === "reset") { newTotal = 0; change = -current; logType = "reset"; note = `Coins reset to 0 by Super Admin. ${note}`; }
+    const { error } = await supabase.from("profiles").update({ coins: newTotal }).eq("id", coinAdjustTarget.id);
+    if (error) return notify("Coin update failed: " + error.message, "error");
+    await logCoinHistory(coinAdjustTarget, logType, change, 0, null, note);
+    if (user?.id === coinAdjustTarget.id) setCoins(newTotal);
+    notify(`${coinAdjustTarget.email} coins updated: ${current} -> ${newTotal}`);
+    setCoinAdjustTarget(null); setCoinAdjustAmount(""); setCoinAdjustReason(""); setCoinAdjustMode("add");
+    loadAllUsers(); loadCoinHistory(coinAdjustTarget.id);
   };
 
   const approveRequest = async (req) => {
     if (!isSuperAdmin) return notify("Only Super Admin can approve!", "error");
-    // === NEW: CASHBACK APPROVE ===
     if (req.type === 'cashback') {
       const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", req.target_id).single();
       const newWallet = (prof?.wallet_balance || 0) + (req.amount || 5);
       const { error: wErr } = await supabase.from("profiles").update({ wallet_balance: newWallet }).eq("id", req.target_id);
       if (wErr) return notify("Wallet update failed: " + wErr.message, "error");
       await supabase.from("approvals").update({ status: 'approved' }).eq("id", req.id);
-      notify(`✅ ₹${req.amount} Cashback Approve! User ke Wallet me aa gaya.`);
+      const targetUser = allUsers.find(u => u.id === req.target_id) || { id: req.target_id, email: req.requested_by };
+      await logCoinHistory(targetUser, "cashback_approved", 0, req.amount, req.target_email, `Cashback approved. Order ID: ${req.target_email}`);
+      notify(`Cashback ₹${req.amount} Approved! Added to user wallet.`);
       loadAllUsers(); loadApprovals(); loadLoginHistory(); loadBanList();
       return;
     }
     if (req.type === 'block') {
-      // FIX: Block Request approve hone pe bhi blocked_by = super_admin hoga, taaki normal admin khud unblock na kar sake
       const { data: prof } = await supabase.from("profiles").select("is_blocked").eq("id", req.target_id).single();
       const willBlock = !prof?.is_blocked;
       await supabase.from("profiles").update({ is_blocked: willBlock, blocked_by: willBlock ? "super_admin" : null, ban_reason: willBlock ? "Blocked via Admin Request (Approved by Super Admin)" : null, banned_until: null }).eq("id", req.target_id);
@@ -565,6 +670,8 @@ export default function Home() {
     if (req.type === 'coins') {
       const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
       await supabase.from("profiles").update({ coins: (prof?.coins || 0) + req.amount }).eq("id", req.target_id);
+      const targetUser = allUsers.find(u => u.id === req.target_id) || { id: req.target_id, email: req.requested_by };
+      await logCoinHistory(targetUser, "admin_adjust", req.amount, 0, null, "Coins approved via Admin request");
     }
     if (req.type === 'make_admin') {
       await supabase.from("profiles").update({ is_admin: req.make_admin }).eq("id", req.target_id);
@@ -597,28 +704,25 @@ export default function Home() {
       }
     }
     await supabase.from("approvals").update({ status: 'approved' }).eq("id", req.id);
-    notify("Approved ✅ Action completed!");
+    notify("Approved. Action completed!");
     loadAllUsers(); loadApprovals(); loadLoginHistory(); loadBanList();
   };
 
   const rejectRequest = async (req) => {
     if (!isSuperAdmin) return notify("Only Super Admin can reject!", "error");
     await supabase.from("approvals").update({ status: 'rejected' }).eq("id", req.id);
-    notify("Rejected ❌ Request cancelled!", "error");
+    notify("Rejected. Request cancelled!", "error");
     loadApprovals();
   };
 
   const toggleBlock = async (u) => {
     if (isSuperAdmin) {
-      // Super Admin direct block/unblock - blocked_by set hoga
       const willBlock = !u.is_blocked;
       await supabase.from("profiles").update({ is_blocked: willBlock, blocked_by: willBlock ? "super_admin" : null, ban_reason: willBlock ? (u.ban_reason || "Blocked by Super Admin") : null, banned_until: null }).eq("id", u.id);
       loadAllUsers(); notify(willBlock ? "User Blocked" : "User Unblocked", "error");
     } else {
-      // Normal Admin sirf Request bhej sakta hai, khud Block/Unblock nahi
       if (u.is_blocked) {
-        // Agar pehle se blocked hai aur Super Admin ne kiya hai to request bhi nahi
-        if (isBlockedBySuperAdmin(u)) return notify("Ye user Super Admin ne block kiya hai. Unblock ke liye Super Admin se bolo! ⛔", "error");
+        if (isBlockedBySuperAdmin(u)) return notify("This user was blocked by Super Admin. Please contact Super Admin!", "error");
         await sendApprovalRequest('block', u);
       } else {
         await sendApprovalRequest('block', u);
@@ -630,8 +734,9 @@ export default function Home() {
     if (isSuperAdmin) {
       const newCoins = (u.coins || 0) + amt;
       await supabase.from("profiles").update({ coins: newCoins }).eq("id", u.id);
+      await logCoinHistory(u, "admin_adjust", amt, 0, null, `Super Admin adjusted coins by ${amt}`);
       if (user?.id === u.id) setCoins(newCoins);
-      loadAllUsers(); notify(`${amt} coins added ✅`);
+      loadAllUsers(); notify(`${amt} coins added`);
     } else {
       await sendApprovalRequest('coins', u, { amount: amt });
     }
@@ -642,7 +747,7 @@ export default function Home() {
     if (isSuperAdmin) {
       const { error } = await supabase.from("profiles").update({ is_admin: makeAdminVal }).eq("email", targetEmail);
       if (error) return notify("Error: " + error.message, "error");
-      loadAllUsers(); notify(makeAdminVal ? "Made Admin ✅" : "Removed Admin ✅");
+      loadAllUsers(); notify(makeAdminVal ? "Made Admin" : "Removed Admin");
     } else {
       const target = allUsers.find(x => x.email === targetEmail);
       if (!target) return notify("User not found!", "error");
@@ -652,12 +757,12 @@ export default function Home() {
 
   const deleteUserProfile = async (u) => {
     if (u.email === ADMIN_EMAIL) return notify("Cannot delete Super Admin!", "error");
-    if (!confirm(`${u.email} ko Block / Inactive karna hai?`)) return;
+    if (!confirm(`${u.email} - Do you want to Block / Inactive this user?`)) return;
     if (isSuperAdmin) {
       const { error } = await supabase.from("profiles").update({ is_blocked: true, blocked_by: "super_admin" }).eq("id", u.id);
       if (error) return notify("User block failed: " + error.message, "error");
       await loadAllUsers();
-      notify("User Blocked / Inactive ✅ Login nahi kar payega", "error");
+      notify("User Blocked / Inactive. User cannot login now.", "error");
     } else {
       await sendApprovalRequest('delete_user', u);
     }
@@ -667,10 +772,11 @@ export default function Home() {
     if (!user) return notify("Please Login first!", "error");
     if (user.is_admin !== true && user.email !== ADMIN_EMAIL) return notify("Only Admin can open this!", "error");
     setIsAdmin(true); loadAllUsers(); loadApprovals(); loadHiddenProducts(); loadLoginHistory();
-    loadPerms(); checkAutoUnblock(); loadWallet(); loadBanList();
+    loadPerms(); checkAutoUnblock(); loadWallet(); loadBanList(); loadDashboardConfig();
     setShowAdmin(true);
   };
-    const loadClicks = async () => {
+
+  const loadClicks = async () => {
     const { data } = await supabase.from("clicks").select("*").order("created_at", { ascending: false });
     setClicks(data || []);
   };
@@ -708,6 +814,7 @@ export default function Home() {
         setUser({ id: data.session.user.id, email: data.session.user.email, name: prof?.name || "User", is_admin: prof?.is_admin === true });
         setCoins(prof?.coins || 0);
         setWalletBalance(prof?.wallet_balance || 0);
+        setUserDashboardEnabled(prof?.dashboard_enabled !== false);
         if (prof?.is_admin === true || data.session.user.email === ADMIN_EMAIL) setIsAdmin(true);
       }
     });
@@ -739,6 +846,8 @@ export default function Home() {
         if (a) { setAnnouncement(a); setNewAnnouncement(a); }
       } catch (e) {}
     })();
+
+    loadDashboardConfig();
 
     try {
       const sc = localStorage.getItem("bazaru_cart_v2");
@@ -779,7 +888,7 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const anyOpen = menuOpen || showCart || showWish || showLogin || showAdmin || showCoinShop || showResetPassword || !!selected || !!editingProduct || !!banTarget;
+  const anyOpen = menuOpen || showCart || showWish || showLogin || showAdmin || showCoinShop || showResetPassword || showDashboard || !!selected || !!editingProduct || !!banTarget || !!coinAdjustTarget;
   useEffect(() => {
     if (typeof document === "undefined") return;
     document.body.style.overflow = anyOpen ? "hidden" : "";
@@ -797,14 +906,14 @@ export default function Home() {
     const exists = cart.find(c => c.id === p.id);
     const next = exists ? cart.map(c => c.id === p.id ? { ...c, qty: c.qty + 1 } : c) : [...cart, { id: p.id, title: p.title, price: p.price, image: p.image, qty: 1 }];
     saveCart(next);
-    notify("Added to cart 🛒", "success");
+    notify("Added to cart", "success");
   };
   const changeQty = (id, delta) => { saveCart(cart.map(c => c.id === id ? { ...c, qty: Math.max(1, c.qty + delta) } : c)); };
   const removeFromCart = (id) => { saveCart(cart.filter(c => c.id !== id)); notify("Removed from cart", "error"); };
 
   const toggleWish = (id) => {
     if (wishlist.includes(id)) { saveWish(wishlist.filter(x => x !== id)); notify("Removed from wishlist", "error"); }
-    else { saveWish([...wishlist, id]); notify("Added to wishlist ❤️", "success"); }
+    else { saveWish([...wishlist, id]); notify("Added to wishlist", "success"); }
   };
 
   const handleBuyClick = async (product) => {
@@ -822,19 +931,22 @@ export default function Home() {
     const { error } = await supabase.from("profiles").update({ coins: newTotal, last_claim_date: today }).eq("id", user.id);
     if (error) return notify("Could not save coin: " + error.message, "error");
     setCoins(newTotal);
-    notify("🎉 +10 Coins Claimed!");
+    await logCoinHistory(user, "claim", 10, 0, null, "Daily coin claim +10");
+    await loadCoinHistory();
+    notify("Daily +10 Coins Claimed!");
   };
 
-  // === NEW CASHBACK REDEEM - 100 Coin = ₹5, 250 = ₹12, 500 = ₹25 ===
-  // Purana Coupon Code wala system yaha se hata diya hai, kyunki Amazon BAZARU coupon accept nahi karta
+  // === CASHBACK REDEEM - 100 Coin = Rs.5, 250 = Rs.12, 500 = Rs.25 ===
+  // Amazon / Flipkart do not accept BAZARU coupons, so Cashback system is used.
   const redeemCoins = async (need, reward) => {
     if (!user) return notify("Please Login first!", "error");
     if (coins < need) return notify(`You only have ${coins} coins, need ${need}!`, "error");
-    if (!orderIdInput.trim()) return notify("Pehle apna Order ID daalo! Bina Order ID ke Cashback nahi milega.", "error");
+    if (!orderIdInput.trim()) return notify("Please enter your Order ID first! Cashback is not possible without Order ID.", "error");
     const cashbackAmount = need === 100 ? 5 : need === 250 ? 12 : need === 500 ? 25 : 5;
     const total = coins - need;
     setCoins(total);
     if (user?.id) await supabase.from("profiles").update({ coins: total }).eq("id", user.id);
+    const noteText = `Cashback request for ${cashbackAmount}. Order ID: ${orderIdInput.trim()}${orderScreenshot ? ` | Screenshot: ${orderScreenshot}` : ""}`;
     const { error } = await supabase.from("approvals").insert([{
       type: 'cashback',
       requested_by: user.email,
@@ -844,9 +956,11 @@ export default function Home() {
       status: 'pending'
     }]);
     if (error) return notify("Request failed: " + error.message, "error");
+    await logCoinHistory(user, "redeem", -need, cashbackAmount, orderIdInput.trim(), noteText);
     setOrderIdInput("");
-    notify(`✅ Cashback Request bhej di! Order Deliver hone ke baad ₹${cashbackAmount} Wallet me aayega.`);
-    loadApprovals();
+    setOrderScreenshot("");
+    notify(`Cashback Request Sent! After order delivery, Rs.${cashbackAmount} will be added to your Wallet.`);
+    loadApprovals(); loadCoinHistory();
   };
 
   const addProduct = async () => {
@@ -857,7 +971,7 @@ export default function Home() {
     if (error) return notify("Supabase Error: " + error.message, "error");
     setProducts([data, ...products]);
     setNewProd({ title: "", price: "", mrp: "", category: "Electronics", image: "", affiliate_url: "" });
-    notify("Product added ✅");
+    notify("Product added");
   };
 
   const addSlider = async () => {
@@ -866,7 +980,7 @@ export default function Home() {
     if (error) return notify("Error: " + error.message, "error");
     setSlides([...slides, data]);
     setNewSlide({ title: "", sub: "", cta: "Shop Now", emoji: "🛍️", bg: "linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#ec4899 100%)" });
-    notify("Slider added ✅");
+    notify("Slider added");
   };
   const deleteSlider = async (id) => {
     await supabase.from("sliders").delete().eq("id", id);
@@ -881,7 +995,7 @@ export default function Home() {
     if (error) return notify("Could not hide product: " + error.message, "error");
     setProducts(prev => prev.filter(x => x.id !== id));
     setHiddenProducts(prev => [product, ...prev.filter(x => x.id !== id)]);
-    notify("Product Hidden 👁️", "error");
+    notify("Product Hidden", "error");
   };
 
   const showProduct = async (p) => {
@@ -889,7 +1003,7 @@ export default function Home() {
     if (error) return notify("Could not show product: " + error.message, "error");
     setHiddenProducts(prev => prev.filter(x => x.id !== p.id));
     setProducts(prev => [p, ...prev.filter(x => x.id !== p.id)]);
-    notify("Product visible again ✅");
+    notify("Product visible again");
   };
 
   const openEditProduct = (p) => {
@@ -908,7 +1022,7 @@ export default function Home() {
       setProducts(prev => prev.map(x => x.id === editingProduct.id ? { ...x, ...updated } : x));
       setHiddenProducts(prev => prev.map(x => x.id === editingProduct.id ? { ...x, ...updated } : x));
       setEditingProduct(null);
-      return notify("Product edited ✅");
+      return notify("Product edited");
     }
     const payload = { type: 'edit_product', requested_by: user.email, target_email: editingProduct.title, target_id: editingProduct.id, status: 'pending', product_data: updated };
     let { error } = await supabase.from("approvals").insert([payload]);
@@ -918,7 +1032,7 @@ export default function Home() {
       if (r2.error) return notify("Error: " + r2.error.message, "error");
     }
     setEditingProduct(null);
-    notify("Edit Request sent! ✅ Approval ke baad update hoga");
+    notify("Edit Request sent! It will update after approval");
     loadApprovals();
   };
 
@@ -929,16 +1043,16 @@ export default function Home() {
       if (error) return notify("Delete failed: " + error.message, "error");
       setProducts(prev => prev.filter(x => x.id !== p.id));
       setHiddenProducts(prev => prev.filter(x => x.id !== p.id));
-      notify("Product permanently deleted 🗑️", "error");
+      notify("Product permanently deleted", "error");
     } else {
       const { error } = await supabase.from("approvals").insert([{ type: 'delete_product', requested_by: user.email, target_email: p.title, target_id: p.id, status: 'pending' }]);
       if (error) return notify("Error: " + error.message, "error");
-      notify("Delete Request sent to Super Admin! ✅");
+      notify("Delete Request sent to Super Admin!");
       loadApprovals();
     }
   };
 
-  const checkout = () => { notify("Demo checkout 🚀"); setShowCart(false); };
+  const checkout = () => { notify("Demo checkout"); setShowCart(false); };
 
   /* ---------- DERIVED ---------- */
   const cartCount = cart.reduce((a, c) => a + c.qty, 0);
@@ -957,6 +1071,14 @@ export default function Home() {
   const off = (p) => Math.round((1 - p.price / p.mrp) * 100);
   const currentSlide = slides[slide % slides.length] || SLIDES[0];
 
+  // User Level based on coins - shown in Dashboard to attract users
+  const userLevel = coins >= 500 ? "Gold Member" : coins >= 250 ? "Silver Member" : coins >= 100 ? "Bronze Member" : "New Member";
+  const nextLevelCoins = coins >= 500 ? null : coins >= 250 ? 500 : coins >= 100 ? 250 : 100;
+  const progressToNext = nextLevelCoins ? Math.min(100, Math.round((coins / nextLevelCoins) * 100)) : 100;
+  const totalEarnedCoins = coinHistory.filter(h => (h.coins_change || 0) > 0).reduce((a, h) => a + (h.coins_change || 0), 0);
+  const totalCashbackEarned = cashbackHistory.filter(h => h.status === 'approved').reduce((a, h) => a + (h.amount || 0), 0);
+  const pendingCashback = cashbackHistory.filter(h => h.status === 'pending').reduce((a, h) => a + (h.amount || 0), 0);
+
   /* ============================================================
      RENDER
   ============================================================ */
@@ -973,8 +1095,8 @@ export default function Home() {
         {/* ================= HEADER ================= */}
         <header className="bz-header">
           <div className="bz-topstrip">
-            <span>🚚 Free Delivery on orders above ₹499</span>
-            <span>🔥 Deal Ends in <b>{timeLeft}</b></span>
+            <span>Free Delivery on orders above ₹499</span>
+            <span>Deal Ends in <b>{timeLeft}</b></span>
           </div>
           <div className="bz-header-inner">
             <button className="bz-hamburger" onClick={() => setMenuOpen(true)}>☰</button>
@@ -988,6 +1110,9 @@ export default function Home() {
             </div>
             <div className="bz-header-actions">
               <button className="bz-icon-btn" onClick={() => { loadWallet(); setShowCoinShop(true); }}><span style={{ fontSize: 15 }}>🪙</span><span>{coins}</span></button>
+              {user && (
+                <button className="bz-icon-btn" onClick={openDashboard} style={{ background: "rgba(253,224,71,.25)", borderColor: "rgba(253,224,71,.5)" }}><span style={{ fontSize: 15 }}>📊</span><span className="bz-hide-sm">My Dashboard</span></button>
+              )}
               <button className="bz-icon-btn" onClick={() => (user ? logout() : setShowLogin(true))}><span style={{ fontSize: 15 }}>👤</span><span className="bz-hide-sm">{user ? user.name : "Login"}</span></button>
               <button className="bz-icon-btn" onClick={() => setShowWish(true)}><span style={{ fontSize: 15 }}>❤️</span><span className="bz-hide-sm">Wishlist</span>{wishlist.length > 0 && <span className="bz-badge">{wishlist.length}</span>}</button>
               <button className="bz-icon-btn" onClick={() => setShowCart(true)}><span style={{ fontSize: 15 }}>🛒</span><span className="bz-hide-sm">Cart</span>{cartCount > 0 && <span className="bz-badge">{cartCount}</span>}</button>
@@ -1031,7 +1156,7 @@ export default function Home() {
               </div>
 
               <div className="bz-section-head">
-                <div><h2>🔥 Trending Deals</h2><span className="bz-count">{loading ? "Loading deals..." : `${filtered.length} products found`}</span></div>
+                <div><h2>Trending Deals</h2><span className="bz-count">{loading ? "Loading deals..." : `${filtered.length} products found`}</span></div>
                 <select className="bz-select" value={sort} onChange={e => setSort(e.target.value)}>
                   <option value="popular">Popularity</option><option value="low">Price: Low to High</option><option value="high">Price: High to Low</option><option value="rating">Top Rated</option><option value="discount">Biggest Discount</option>
                 </select>
@@ -1057,7 +1182,7 @@ export default function Home() {
                           <span className="bz-reviews">({getReviews(p.id).toLocaleString()})</span>
                         </div>
                         <div className="bz-price"><b>₹{p.price}</b><s>₹{p.mrp}</s><em>{off(p)}% off</em></div>
-                        <div style={{ fontSize: 11, color: "#7c3aed", fontWeight: 700 }}>🚚 Free Delivery • Bank Offer</div>
+                        <div style={{ fontSize: 11, color: "#7c3aed", fontWeight: 700 }}>Free Delivery • Bank Offer</div>
                         <div className="bz-card-actions">
                           <button className="bz-btn-cart" onClick={() => addToCart(p)}>ADD TO CART</button>
                           <button className="bz-btn-buy" onClick={() => handleBuyClick(p)}>BUY NOW</button>
@@ -1116,12 +1241,12 @@ export default function Home() {
               <p style={{ fontSize: 12.5, color: "#94a3b8", lineHeight: 1.6 }}>Get the best loot deals straight to your inbox.</p>
               <div className="bz-news">
                 <input placeholder="Your email" />
-                <button className="bz-primary" style={{ padding: "10px 16px", fontSize: 13 }} onClick={() => notify("Subscribed! 🎉")}>Join</button>
+                <button className="bz-primary" style={{ padding: "10px 16px", fontSize: 13 }} onClick={() => notify("Subscribed!")}>Join</button>
               </div>
               <p style={{ fontSize: 12.5, color: "#94a3b8", marginTop: 14, lineHeight: 1.7 }}>📧 support@bazaru.in<br />📍 Domariaganj, UP - 272189</p>
             </div>
           </div>
-          <div className="bz-foot-bottom"><span>© 2026 BAZARU — All Rights Reserved</span><span>💳 Visa • Mastercard • UPI • COD</span></div>
+          <div className="bz-foot-bottom"><span>© 2026 BAZARU — All Rights Reserved</span><span>Visa • Mastercard • UPI • COD</span></div>
           <div className="bz-foot-note">Disclaimer: BAZARU is an affiliate deals website. We may earn a commission from partner links at no extra cost to you. Product delivery, returns and refunds are handled by the respective seller.</div>
         </footer>
 
@@ -1139,6 +1264,9 @@ export default function Home() {
                 </div>
                 <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => { setMenuOpen(false); user ? logout() : setShowLogin(true); }}>{user ? "Logout" : "Login"}</button>
               </div>
+              {user && (
+                <button className="bz-menu-link" onClick={() => { setMenuOpen(false); openDashboard(); }}><span>📊</span>My Dashboard — Coins & Wallet</button>
+              )}
               <div className="bz-drawer-title">Shop by Category</div>
               {CATEGORIES.map(c => (
                 <button key={c.name} className="bz-menu-link" onClick={() => { setCat(c.name); setPage(null); setMenuOpen(false); }}><span>{c.icon}</span>{c.name}</button>
@@ -1262,9 +1390,9 @@ export default function Home() {
                 {authMode !== "forgot" && <input className="bz-input" style={{ marginTop: 10 }} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password (min 6)" />}
                 {authMode === "login" && <button className="bz-primary" style={{ width: "100%", marginTop: 12 }} onClick={handleAuthLogin}>{authLoading ? "Checking..." : "LOGIN"}</button>}
                 {authMode === "signup" && <button className="bz-primary" style={{ width: "100%", marginTop: 12 }} onClick={handleSignup}>{authLoading ? "Creating..." : "CREATE ACCOUNT"}</button>}
-                {authMode === "forgot" && <button className="bz-primary" style={{ width: "100%", marginTop: 12 }} onClick={handleForgot}>SEND RESET LINK 📧</button>}
+                {authMode === "forgot" && <button className="bz-primary" style={{ width: "100%", marginTop: 12 }} onClick={handleForgot}>SEND RESET LINK</button>}
                 {user && <div style={{ marginTop: 14, borderTop: "1px dashed #e2e8f0", paddingTop: 12 }}>
-                  <p style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>🔒 Change Password</p>
+                  <p style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>Change Password</p>
                   <input className="bz-input" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New Password" />
                   <button className="bz-ghost" style={{ width: "100%", marginTop: 8 }} onClick={handleChangePassword}>CHANGE PASSWORD</button>
                 </div>}
@@ -1292,13 +1420,12 @@ export default function Home() {
           </div>
         )}
 
-        {/* ================= ADMIN MODAL (WITH LEVEL 3 + BLOCK FIX) ================= */}
-          
+        {/* ================= ADMIN MODAL ================= */}
         {showAdmin && (
           <div className="bz-modal" onClick={() => setShowAdmin(false)}>
             <div className="bz-modal-card" style={{ maxWidth: 720 }} onClick={e => e.stopPropagation()}>
               <div className="bz-drawer-head">
-                <h3>⚙️ Admin Panel - {user?.email} {isSuperAdmin ? "👑" : adminRole === "full_admin" ? "🎯" : "🔒"}</h3>
+                <h3>Admin Panel - {user?.email} {isSuperAdmin ? "👑" : adminRole === "full_admin" ? "🎯" : "🔒"}</h3>
                 <button className="bz-close" onClick={() => setShowAdmin(false)}>✕</button>
               </div>
               <div style={{ padding: 22 }}>
@@ -1319,19 +1446,27 @@ export default function Home() {
                         </button>
                       )}
                       {isSuperAdmin && (
-                        <button onClick={() => { setAdminTab("settings"); loadBanList(); loadAllUsers(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "settings" ? "#111827" : "#f1f5f9", color: adminTab === "settings" ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>⚙️ SETTINGS</button>
+                        <button onClick={() => { setAdminTab("settings"); loadBanList(); loadAllUsers(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "settings" ? "#111827" : "#f1f5f9", color: adminTab === "settings" ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>SETTINGS</button>
                       )}
                     </div>
+
+                    {/* === SUPER ADMIN COIN CONTROL BANNER === */}
+                    {isSuperAdmin && adminTab === "users" && (
+                      <div style={{ background: "linear-gradient(135deg,#fef3c7,#fde68a)", border: "1px solid #fcd34d", borderRadius: 12, padding: 12, marginBottom: 12 }}>
+                        <b style={{ fontSize: 13, color: "#92400e" }}>Super Admin Coin Control</b>
+                        <p style={{ fontSize: 12, color: "#78350f", marginTop: 3 }}>Click Manage Coins on any user to Add / Remove / Set / Reset coins with reason. Every change is saved in Coin History.</p>
+                      </div>
+                    )}
 
                     {/* === PRODUCTS TAB === */}
                     {adminTab === "products" && canSee("products") && (
                       <div>
-                        <h4 style={{ fontSize: 15, fontWeight: 800, marginBottom: 12 }}>➕ Add New Product</h4>
+                        <h4 style={{ fontSize: 15, fontWeight: 800, marginBottom: 12 }}>Add New Product</h4>
                         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
                           <input className="bz-input" value={newProd.title} onChange={e => setNewProd({ ...newProd, title: e.target.value })} placeholder="Product title" />
                           <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                            <input className="bz-input" style={{ flex: 1, minWidth: 110 }} value={newProd.price} onChange={e => setNewProd({ ...newProd, price: e.target.value })} placeholder="Price ₹" type="number" />
-                            <input className="bz-input" style={{ flex: 1, minWidth: 110 }} value={newProd.mrp} onChange={e => setNewProd({ ...newProd, mrp: e.target.value })} placeholder="MRP ₹" type="number" />
+                            <input className="bz-input" style={{ flex: 1, minWidth: 110 }} value={newProd.price} onChange={e => setNewProd({ ...newProd, price: e.target.value })} placeholder="Price Rs." type="number" />
+                            <input className="bz-input" style={{ flex: 1, minWidth: 110 }} value={newProd.mrp} onChange={e => setNewProd({ ...newProd, mrp: e.target.value })} placeholder="MRP Rs." type="number" />
                             <select className="bz-select" value={newProd.category} onChange={e => setNewProd({ ...newProd, category: e.target.value })}>
                               <option>Mobiles</option><option>Fashion</option><option>Electronics</option><option>Home</option><option>Beauty</option>
                             </select>
@@ -1340,10 +1475,9 @@ export default function Home() {
                           <input className="bz-input" value={newProd.affiliate_url} onChange={e => setNewProd({ ...newProd, affiliate_url: e.target.value })} placeholder="Affiliate link" />
                           <button className="bz-primary" onClick={addProduct}>+ ADD PRODUCT</button>
                         </div>
-
                         <div style={{ display: "flex", gap: 8, margin: "20px 0 12px", flexWrap: "wrap" }}>
-                          <button onClick={() => setShowHiddenTab(false)} style={{ background: showHiddenTab ? "#f1f5f9" : "#4f46e5", color: showHiddenTab ? "#333" : "#fff", padding: "8px 14px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>✅ Active ({products.length})</button>
-                          <button onClick={() => { setShowHiddenTab(true); loadHiddenProducts(); }} style={{ background: showHiddenTab ? "#f59e0b" : "#f1f5f9", color: showHiddenTab ? "#fff" : "#333", padding: "8px 14px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>👁️ Hidden ({hiddenProducts.length})</button>
+                          <button onClick={() => setShowHiddenTab(false)} style={{ background: showHiddenTab ? "#f1f5f9" : "#4f46e5", color: showHiddenTab ? "#333" : "#fff", padding: "8px 14px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Active ({products.length})</button>
+                          <button onClick={() => { setShowHiddenTab(true); loadHiddenProducts(); }} style={{ background: showHiddenTab ? "#f59e0b" : "#f1f5f9", color: showHiddenTab ? "#fff" : "#333", padding: "8px 14px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Hidden ({hiddenProducts.length})</button>
                         </div>
                         <div style={{ maxHeight: 340, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: 12 }}>
                           {(showHiddenTab ? hiddenProducts : products).map(p => (
@@ -1351,13 +1485,13 @@ export default function Home() {
                               <img src={p.image} alt={p.title} style={{ width: 38, height: 38, objectFit: "cover", borderRadius: 8 }} />
                               <span style={{ fontSize: 13, fontWeight: 700, flex: 1, minWidth: 100 }}>{p.title} — <b>₹{p.price}</b></span>
                               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                                <button onClick={() => openEditProduct(p)} style={{ background: "#e0e7ff", color: "#4338ca", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>✏️ Edit</button>
+                                <button onClick={() => openEditProduct(p)} style={{ background: "#e0e7ff", color: "#4338ca", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Edit</button>
                                 {showHiddenTab ? (
-                                  <button onClick={() => showProduct(p)} style={{ background: "#dcfce7", color: "#16a34a", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>✅ Show</button>
+                                  <button onClick={() => showProduct(p)} style={{ background: "#dcfce7", color: "#16a34a", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Show</button>
                                 ) : (
-                                  <button onClick={() => hideProduct(p.id)} style={{ background: "#fef3c7", color: "#d97706", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>👁️ Hide</button>
+                                  <button onClick={() => hideProduct(p.id)} style={{ background: "#fef3c7", color: "#d97706", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Hide</button>
                                 )}
-                                <button onClick={() => deleteProduct(p)} style={{ background: "#fee2e2", color: "#dc2626", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>🗑️ Delete</button>
+                                <button onClick={() => deleteProduct(p)} style={{ background: "#fee2e2", color: "#dc2626", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Delete</button>
                               </div>
                             </div>
                           ))}
@@ -1365,45 +1499,49 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* === USERS TAB - WITH BLOCK FIX === */}
+                    {/* === USERS TAB - WITH BLOCK FIX + COIN CONTROL + DASHBOARD CONTROL === */}
                     {adminTab === "users" && canSee("users") && (
                       <div>
                         <input className="bz-input" value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="User search by email..." style={{ marginBottom: 10 }} />
                         {allUsers.filter(u => u.email.toLowerCase().includes(userSearch.toLowerCase())).map(u => (
                           <div key={u.id} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, marginBottom: 8 }}>
-                            <div style={{ fontSize: 13, fontWeight: 800 }}>{u.email} {u.is_admin ? "👑 ADMIN" : ""} {u.is_blocked ? "🚫 BLOCKED" : ""} {u.email === user?.email ? " (YOU)" : ""}</div>
-                            <div style={{ fontSize: 12, color: "#64748b" }}>Coins: {u.coins || 0} | Wallet: ₹{u.wallet_balance || 0} | Logins: {u.login_count || 0} | Last Login: {u.last_login_at ? new Date(u.last_login_at).toLocaleString("en-IN") : "Never"} | Joined: {new Date(u.created_at).toLocaleDateString("en-IN")}</div>
+                            <div style={{ fontSize: 13, fontWeight: 800 }}>{u.email} {u.is_admin ? "👑 ADMIN" : ""} {u.is_blocked ? "BLOCKED" : ""} {u.email === user?.email ? " (YOU)" : ""}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>Coins: {u.coins || 0} | Wallet: ₹{u.wallet_balance || 0} | Logins: {u.login_count || 0} | Dashboard: {u.dashboard_enabled === false ? "OFF" : "ON"} | Last Login: {u.last_login_at ? new Date(u.last_login_at).toLocaleString("en-IN") : "Never"} | Joined: {new Date(u.created_at).toLocaleDateString("en-IN")}</div>
                             {u.is_blocked && (
                               <div style={{ fontSize: 11.5, color: "#dc2626", marginTop: 4, background: "#fef2f2", padding: "5px 8px", borderRadius: 6, borderLeft: "3px solid #dc2626" }}>
                                 {u.ban_reason && <span><b>Reason:</b> {u.ban_reason} </span>}
                                 {u.banned_until && <span> • Until: {new Date(u.banned_until).toLocaleString("en-IN")}</span>}
-                                {u.blocked_by === "super_admin" && <div style={{ marginTop: 3, fontWeight: 800 }}>🔒 Blocked by Super Admin — Sirf Super Admin hi Unblock kar sakta hai</div>}
+                                {u.blocked_by === "super_admin" && <div style={{ marginTop: 3, fontWeight: 800 }}>Locked by Super Admin — Only Super Admin can Unblock</div>}
                               </div>
                             )}
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                               {u.is_blocked ? (
                                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                                  <span style={{ background: "#fee2e2", color: "#dc2626", padding: "5px 8px", borderRadius: 6, fontSize: 11, fontWeight: 800 }}>⛔ INACTIVE</span>
-                                  {/* FIX: Super Admin ke block pe Normal Admin ko Unblock button hi nahi dikhega */}
+                                  <span style={{ background: "#fee2e2", color: "#dc2626", padding: "5px 8px", borderRadius: 6, fontSize: 11, fontWeight: 800 }}>INACTIVE</span>
                                   {canUnblockUser(u) ? (
                                     isSuperAdmin ? (
-                                      <button onClick={() => unbanUser(u)} style={{ background: "#dcfce7", color: "#16a34a", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>✅ Unblock</button>
+                                      <button onClick={() => unbanUser(u)} style={{ background: "#dcfce7", color: "#16a34a", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Unblock</button>
                                     ) : (
-                                      <button onClick={() => toggleBlock(u)} style={{ background: "#fef3c7", color: "#92400e", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>📩 Unblock Request Bhejo</button>
+                                      <button onClick={() => toggleBlock(u)} style={{ background: "#fef3c7", color: "#92400e", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Send Unblock Request</button>
                                     )
                                   ) : (
-                                    <span style={{ background: "#f1f5f9", color: "#64748b", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 11 }}>🔒 Only Super Admin can Unblock</span>
+                                    <span style={{ background: "#f1f5f9", color: "#64748b", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 11 }}>Only Super Admin can Unblock</span>
                                   )}
                                 </div>
                               ) : (
-                                <div style={{ display: "flex", gap: 6 }}>
-                                  <button onClick={() => { if (isSuperAdmin) setBanTarget(u); else toggleBlock(u); }} style={{ background: "#fef3c7", color: "#d97706", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>{isSuperAdmin ? "⛔ Block" : "📩 Block Request"}</button>
-                                  <button onClick={() => deleteUserProfile(u)} style={{ background: "#fee2e2", color: "#dc2626", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>🗑️ Delete</button>
+                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                  <button onClick={() => { if (isSuperAdmin) setBanTarget(u); else toggleBlock(u); }} style={{ background: "#fef3c7", color: "#d97706", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>{isSuperAdmin ? "Block" : "Block Request"}</button>
+                                  <button onClick={() => deleteUserProfile(u)} style={{ background: "#fee2e2", color: "#dc2626", padding: "7px 10px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Delete</button>
                                 </div>
                               )}
-                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={() => addCoinsToUser(u, 50)}>+50 🪙</button>
-                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={() => addCoinsToUser(u, -50)}>-50 🪙</button>
+                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={() => addCoinsToUser(u, 50)}>+50 Coins</button>
+                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={() => addCoinsToUser(u, -50)}>-50 Coins</button>
                               <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={() => makeAdmin(u.email, !u.is_admin)}>{u.is_admin ? "Remove Admin" : "Make Admin"}</button>
+                              {isSuperAdmin && (
+                                <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11, background: "#fef3c7", borderColor: "#fcd34d", color: "#92400e" }} onClick={() => { setCoinAdjustTarget(u); setCoinAdjustAmount(""); setCoinAdjustReason(""); setCoinAdjustMode("add"); }}>Manage Coins</button>
+                              )}
+                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11, background: u.dashboard_enabled === false ? "#fee2e2" : "#dcfce7", color: u.dashboard_enabled === false ? "#dc2626" : "#16a34a" }} onClick={() => toggleUserDashboard(u, u.dashboard_enabled === false)}>{u.dashboard_enabled === false ? "Enable Dashboard" : "Disable Dashboard"}</button>
+                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={async () => { await loadCoinHistory(u.id); await loadCashbackHistory(u.id); notify(`Coin history loaded for ${u.email}`); }}>View Coin History</button>
                             </div>
                           </div>
                         ))}
@@ -1414,7 +1552,7 @@ export default function Home() {
                     {/* === SLIDERS TAB === */}
                     {adminTab === "sliders" && canSee("sliders") && (
                       <div>
-                        <h4 style={{ fontSize: 15, fontWeight: 800, marginBottom: 12 }}>🎠 Add New Slider</h4>
+                        <h4 style={{ fontSize: 15, fontWeight: 800, marginBottom: 12 }}>Add New Slider</h4>
                         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
                           <input className="bz-input" value={newSlide.title} onChange={e => setNewSlide({ ...newSlide, title: e.target.value })} placeholder="Slider Title" />
                           <input className="bz-input" value={newSlide.sub} onChange={e => setNewSlide({ ...newSlide, sub: e.target.value })} placeholder="Subtitle" />
@@ -1447,8 +1585,8 @@ export default function Home() {
                     {adminTab === "logins" && canSee("logins") && (
                       <div>
                         <div style={{ background: "#eef2ff", border: "1px solid #c7d2fe", borderRadius: 12, padding: 12, marginBottom: 12 }}>
-                          <div style={{ fontSize: 13, fontWeight: 800 }}>👤 {user?.email}</div>
-                          <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>{isSuperAdmin ? "👑 SUPER ADMIN" : adminRole === "full_admin" ? "🎯 FULL ADMIN" : "🔒 LIMITED ADMIN"} • Coins: {coins} • Wallet: ₹{walletBalance} • Logged in</div>
+                          <div style={{ fontSize: 13, fontWeight: 800 }}>{user?.email}</div>
+                          <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>{isSuperAdmin ? "SUPER ADMIN" : adminRole === "full_admin" ? "FULL ADMIN" : "LIMITED ADMIN"} • Coins: {coins} • Wallet: ₹{walletBalance} • Logged in</div>
                         </div>
                         <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
                           <input className="bz-input" style={{ flex: 1, minWidth: 160 }} value={loginSearch} onChange={e => setLoginSearch(e.target.value)} placeholder="Search by email..." />
@@ -1458,9 +1596,9 @@ export default function Home() {
                             <option value="blocked">Blocked Only</option>
                             <option value="today">Today Login</option>
                           </select>
-                          <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12 }} onClick={() => { loadAllUsers(); loadLoginHistory(); }}>🔄 Refresh</button>
+                          <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12 }} onClick={() => { loadAllUsers(); loadLoginHistory(); }}>Refresh</button>
                         </div>
-                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>👥 Users Status</h4>
+                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Users Status</h4>
                         <div style={{ maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
                           {allUsers.filter(u => {
                             if (loginSearch && !u.email.toLowerCase().includes(loginSearch.toLowerCase())) return false;
@@ -1472,17 +1610,17 @@ export default function Home() {
                             <div key={u.id} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, background: u.email === user?.email ? "#f5f3ff" : "#fff" }}>
                               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                                 <b style={{ fontSize: 13 }}>{u.email} {u.email === user?.email ? "(YOU)" : ""}</b>
-                                <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: u.is_blocked ? "#fee2e2" : "#dcfce7", color: u.is_blocked ? "#dc2626" : "#16a34a" }}>{u.is_blocked ? "🚫 BLOCKED" : "🟢 ACTIVE"}</span>
+                                <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: u.is_blocked ? "#fee2e2" : "#dcfce7", color: u.is_blocked ? "#dc2626" : "#16a34a" }}>{u.is_blocked ? "BLOCKED" : "ACTIVE"}</span>
                               </div>
                               <div style={{ fontSize: 12, color: "#64748b", marginTop: 4, lineHeight: 1.6 }}>
-                                {u.is_admin ? "👑 ADMIN • " : "👤 User • "} Coins: {u.coins || 0} • Wallet: ₹{u.wallet_balance || 0} • Logins: {u.login_count || 0}<br />
+                                {u.is_admin ? "ADMIN • " : "User • "} Coins: {u.coins || 0} • Wallet: ₹{u.wallet_balance || 0} • Logins: {u.login_count || 0}<br />
                                 Last Login: {u.last_login_at ? new Date(u.last_login_at).toLocaleString("en-IN") : "Never"}<br />
                                 Joined: {u.created_at ? new Date(u.created_at).toLocaleString("en-IN") : "-"}
                               </div>
                             </div>
                           ))}
                         </div>
-                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>🕒 Recent Logins ({loginHistory.length})</h4>
+                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Recent Logins ({loginHistory.length})</h4>
                         <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                           {loginHistory.filter(h => !loginSearch || (h.email || "").toLowerCase().includes(loginSearch.toLowerCase())).slice(0, 50).map((h, i) => (
                             <div key={h.id || i} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "8px 10px", background: "#f8fafc", borderRadius: 8, fontSize: 12 }}>
@@ -1499,7 +1637,7 @@ export default function Home() {
                     {adminTab === "clicks" && canSee("clicks") && (
                       <div>
                         <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-                          {[{ key: "daily", label: "📅 Daily" }, { key: "weekly", label: "📆 Weekly" }, { key: "monthly", label: "🗓️ Monthly" }, { key: "yearly", label: "📊 Yearly" }].map(f => (
+                          {[{ key: "daily", label: "Daily" }, { key: "weekly", label: "Weekly" }, { key: "monthly", label: "Monthly" }, { key: "yearly", label: "Yearly" }].map(f => (
                             <button key={f.key} onClick={() => setClickFilter(f.key)} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: clickFilter === f.key ? "#7c3aed" : "#f1f5f9", color: clickFilter === f.key ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>{f.label}</button>
                           ))}
                         </div>
@@ -1513,7 +1651,7 @@ export default function Home() {
                             <div style={{ fontSize: 26, fontWeight: 900, color: "#ea580c", marginTop: 4 }}>{clicks.length}</div>
                           </div>
                         </div>
-                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 10, color: "#334155" }}>👥 User-wise ({getUserWiseClicks(clickFilter).length})</h4>
+                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 10, color: "#334155" }}>User-wise ({getUserWiseClicks(clickFilter).length})</h4>
                         {getUserWiseClicks(clickFilter).length === 0 ? (
                           <div style={{ textAlign: "center", padding: 40, background: "#f8fafc", borderRadius: 12 }}>
                             <div style={{ fontSize: 40, marginBottom: 8 }}>📭</div>
@@ -1531,21 +1669,21 @@ export default function Home() {
                                   <span style={{ background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", padding: "3px 10px", borderRadius: 999, fontSize: 11, fontWeight: 800 }}>{u.count} clicks</span>
                                 </div>
                                 <div style={{ fontSize: 11.5, color: "#64748b" }}>
-                                  {Object.entries(u.products).map(([p, c], i, arr) => (<span key={p}><b style={{ color: "#334155" }}>{p}</b> ({c}×){i < arr.length - 1 ? " • " : ""}</span>))}
+                                  {Object.entries(u.products).map(([p, c], i, arr) => (<span key={p}><b style={{ color: "#334155" }}>{p}</b> ({c}x){i < arr.length - 1 ? " • " : ""}</span>))}
                                 </div>
                               </div>
                             ))}
                           </div>
                         )}
-                        <button className="bz-ghost" style={{ width: "100%", marginTop: 12 }} onClick={loadClicks}>🔄 Refresh</button>
+                        <button className="bz-ghost" style={{ width: "100%", marginTop: 12 }} onClick={loadClicks}>Refresh</button>
                       </div>
                     )}
 
-                    {/* === APPROVALS TAB - WITH CASHBACK === */}
+                    {/* === APPROVALS TAB - WITH CASHBACK + SCREENSHOT NOTE === */}
                     {adminTab === "approvals" && canSee("approvals") && (
                       <div>
                         {approvals.length === 0 ? (
-                          <p style={{ padding: 20, textAlign: "center", color: "#94a3b8" }}>No pending requests! 🎉</p>
+                          <p style={{ padding: 20, textAlign: "center", color: "#94a3b8" }}>No pending requests!</p>
                         ) : approvals.map(req => (
                           <div key={req.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
                             <div style={{ fontSize: 13, fontWeight: 800 }}>{req.type.toUpperCase()} Request</div>
@@ -1553,42 +1691,66 @@ export default function Home() {
                               From: <b>{req.requested_by}</b>
                               {req.type === 'delete_product' ? <span> • Delete: <b>{req.target_email}</b></span>
                                 : req.type === 'edit_product' ? <span> • Edit: <b>{(() => { try { const d = req.product_data ? (typeof req.product_data === "string" ? JSON.parse(req.product_data) : req.product_data) : JSON.parse(req.target_email); return d.title || req.target_email; } catch (e) { return req.target_email; } })()}</b></span>
-                                : req.type === 'cashback' ? <span> • Cashback: <b>₹{req.amount}</b> • Order ID: <b>{req.target_email}</b><br /><span style={{ color: "#92400e", fontWeight: 700 }}>Order Deliver hua hai? Check karke hi Approve dabana!</span></span>
+                                : req.type === 'cashback' ? <span> • Cashback: <b>₹{req.amount}</b> • Order ID: <b>{req.target_email}</b><br /><span style={{ color: "#92400e", fontWeight: 700 }}>Check EarnKaro Dashboard for this order. Approve only if order is confirmed and delivered.</span></span>
                                 : <span> → <b>{req.target_email}</b></span>}
                               {req.type === 'coins' && <span> • Coins: <b>+{req.amount}</b></span>}
                               {req.type === 'make_admin' && <span> • Make Admin: <b>{req.make_admin ? "YES" : "NO"}</b></span>}
                             </div>
                             {isSuperAdmin ? (
                               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                                <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => approveRequest(req)}>✅ Approve</button>
-                                <button className="bz-ghost" style={{ padding: "8px 14px", fontSize: 12, background: "#fee2e2", color: "#dc2626" }} onClick={() => rejectRequest(req)}>❌ Reject</button>
+                                <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => approveRequest(req)}>Approve</button>
+                                <button className="bz-ghost" style={{ padding: "8px 14px", fontSize: 12, background: "#fee2e2", color: "#dc2626" }} onClick={() => rejectRequest(req)}>Reject</button>
                               </div>
                             ) : (
-                              <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 8, fontWeight: 700 }}>⏳ Waiting for Super Admin...</div>
+                              <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 8, fontWeight: 700 }}>Waiting for Super Admin...</div>
                             )}
                           </div>
                         ))}
                       </div>
                     )}
 
-                    {/* === SETTINGS TAB (LEVEL 3) === */}
+                    {/* === SETTINGS TAB === */}
                     {adminTab === "settings" && isSuperAdmin && (
                       <div>
                         <div style={{ background: "linear-gradient(135deg,#fef3c7,#fde68a)", border: "1px solid #fcd34d", borderRadius: 12, padding: 14, marginBottom: 16 }}>
-                          <h4 style={{ fontSize: 14, fontWeight: 800, color: "#92400e", marginBottom: 8 }}>📢 Site Announcement</h4>
-                          <p style={{ fontSize: 11.5, color: "#78350f", marginBottom: 8 }}>Ye message sab users ke header ke upar banner me dikhega. Khali chhodo to banner band ho jayega.</p>
-                          <input className="bz-input" value={newAnnouncement} onChange={e => setNewAnnouncement(e.target.value)} placeholder="e.g. 🎉 50% OFF Sale Live — Today Only!" style={{ marginBottom: 8 }} />
+                          <h4 style={{ fontSize: 14, fontWeight: 800, color: "#92400e", marginBottom: 8 }}>Site Announcement</h4>
+                          <p style={{ fontSize: 11.5, color: "#78350f", marginBottom: 8 }}>This message will show as a banner on top for all users. Leave empty to hide banner.</p>
+                          <input className="bz-input" value={newAnnouncement} onChange={e => setNewAnnouncement(e.target.value)} placeholder="e.g. Big Sale Live — Today Only!" style={{ marginBottom: 8 }} />
                           <div style={{ display: "flex", gap: 8 }}>
-                            <button className="bz-primary" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={saveAnnouncement}>💾 Save Announcement</button>
-                            <button className="bz-ghost" style={{ padding: "10px 16px", fontSize: 12 }} onClick={() => { setNewAnnouncement(""); setAnnouncement(""); localStorage.removeItem("bazaru_announcement"); notify("Announcement hata diya", "error"); }}>Clear</button>
+                            <button className="bz-primary" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={saveAnnouncement}>Save Announcement</button>
+                            <button className="bz-ghost" style={{ padding: "10px 16px", fontSize: 12 }} onClick={() => { setNewAnnouncement(""); setAnnouncement(""); localStorage.removeItem("bazaru_announcement"); notify("Announcement removed", "error"); }}>Clear</button>
                           </div>
                         </div>
 
+                        {/* === USER DASHBOARD CONTROL - ADMIN / SUPER ADMIN === */}
+                        <div style={{ background: "linear-gradient(135deg,#eef2ff,#f5f3ff)", border: "1px solid #c7d2fe", borderRadius: 12, padding: 14, marginBottom: 16 }}>
+                          <h4 style={{ fontSize: 14, fontWeight: 800, color: "#4338ca", marginBottom: 4 }}>User Dashboard Control</h4>
+                          <p style={{ fontSize: 11.5, color: "#4338ca", marginBottom: 10 }}>Control what users see in their Dashboard. Changes apply to all users. Individual user Dashboard can be turned ON/OFF from Users Tab.</p>
+                          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                            <input type="checkbox" checked={dashboardConfig.enabled} onChange={e => saveDashboardConfig({ ...dashboardConfig, enabled: e.target.checked })} /> Enable User Dashboard for all users
+                          </label>
+                          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                            <input type="checkbox" checked={dashboardConfig.showWallet} onChange={e => saveDashboardConfig({ ...dashboardConfig, showWallet: e.target.checked })} /> Show Wallet Balance in Dashboard
+                          </label>
+                          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                            <input type="checkbox" checked={dashboardConfig.showCoinHistory} onChange={e => saveDashboardConfig({ ...dashboardConfig, showCoinHistory: e.target.checked })} /> Show Coin History in Dashboard
+                          </label>
+                          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                            <input type="checkbox" checked={dashboardConfig.showCashback} onChange={e => saveDashboardConfig({ ...dashboardConfig, showCashback: e.target.checked })} /> Show Cashback History in Dashboard
+                          </label>
+                          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                            <input type="checkbox" checked={dashboardConfig.showLevel} onChange={e => saveDashboardConfig({ ...dashboardConfig, showLevel: e.target.checked })} /> Show Member Level & Progress in Dashboard
+                          </label>
+                          <label style={{ fontSize: 12, fontWeight: 800, display: "block", marginTop: 8, marginBottom: 4 }}>Welcome Message for Dashboard</label>
+                          <input className="bz-input" value={dashboardConfig.welcomeMessage} onChange={e => setDashboardConfig({ ...dashboardConfig, welcomeMessage: e.target.value })} placeholder="Welcome message..." style={{ marginBottom: 8 }} />
+                          <button className="bz-primary" style={{ width: "100%", padding: "10px", fontSize: 12 }} onClick={() => saveDashboardConfig(dashboardConfig)}>Save Dashboard Settings</button>
+                        </div>
+
                         <div style={{ background: "#eef2ff", border: "1px solid #c7d2fe", borderRadius: 12, padding: 14, marginBottom: 16 }}>
-                          <h4 style={{ fontSize: 14, fontWeight: 800, color: "#4338ca", marginBottom: 4 }}>👑 Admin Permissions</h4>
-                          <p style={{ fontSize: 11.5, color: "#4338ca", marginBottom: 10 }}>Har admin ko tab-wise access do. Super Admin always has full access.</p>
+                          <h4 style={{ fontSize: 14, fontWeight: 800, color: "#4338ca", marginBottom: 4 }}>Admin Permissions</h4>
+                          <p style={{ fontSize: 11.5, color: "#4338ca", marginBottom: 10 }}>Give tab-wise access to each admin. Super Admin always has full access.</p>
                           {allUsers.filter(u => u.is_admin && u.email !== ADMIN_EMAIL).length === 0 ? (
-                            <p style={{ fontSize: 12, color: "#64748b", padding: 10, textAlign: "center" }}>Koi aur admin nahi hai. Pehle kisi user ko Make Admin karo.</p>
+                            <p style={{ fontSize: 12, color: "#64748b", padding: 10, textAlign: "center" }}>No other admin yet. First make any user Admin.</p>
                           ) : allUsers.filter(u => u.is_admin && u.email !== ADMIN_EMAIL).map(admin => {
                             const perms = admin.admin_perms ? (typeof admin.admin_perms === "string" ? JSON.parse(admin.admin_perms) : admin.admin_perms) : { products: true, users: true, sliders: true, clicks: true, logins: true, approvals: true };
                             const role = admin.admin_role || "full_admin";
@@ -1597,8 +1759,8 @@ export default function Home() {
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
                                   <b style={{ fontSize: 13, color: "#1e293b" }}>{admin.email}</b>
                                   <select className="bz-select" value={role} onChange={(e) => saveAdminPerms(admin.id, e.target.value, perms)} style={{ fontSize: 11, padding: "5px 8px" }}>
-                                    <option value="full_admin">🎯 Full Admin</option>
-                                    <option value="limited_admin">🔒 Limited Admin</option>
+                                    <option value="full_admin">Full Admin</option>
+                                    <option value="limited_admin">Limited Admin</option>
                                   </select>
                                 </div>
                                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -1616,11 +1778,11 @@ export default function Home() {
 
                         <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 12, padding: 14 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
-                            <h4 style={{ fontSize: 14, fontWeight: 800, color: "#991b1b" }}>🚫 Banned Users ({banList.length})</h4>
-                            <button className="bz-ghost" style={{ padding: "6px 12px", fontSize: 11 }} onClick={loadBanList}>🔄 Refresh</button>
+                            <h4 style={{ fontSize: 14, fontWeight: 800, color: "#991b1b" }}>Banned Users ({banList.length})</h4>
+                            <button className="bz-ghost" style={{ padding: "6px 12px", fontSize: 11 }} onClick={loadBanList}>Refresh</button>
                           </div>
                           {banList.length === 0 ? (
-                            <p style={{ fontSize: 12, color: "#64748b", textAlign: "center", padding: 16 }}>Koi banned user nahi hai.</p>
+                            <p style={{ fontSize: 12, color: "#64748b", textAlign: "center", padding: 16 }}>No banned user.</p>
                           ) : (
                             <div style={{ maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                               {banList.map(u => (
@@ -1629,12 +1791,12 @@ export default function Home() {
                                     <b style={{ fontSize: 12.5, color: "#1e293b" }}>{u.email}</b>
                                     {u.ban_reason && <div style={{ fontSize: 11, color: "#dc2626", marginTop: 2 }}>Reason: {u.ban_reason}</div>}
                                     {u.banned_until && <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>Until: {new Date(u.banned_until).toLocaleString("en-IN")}</div>}
-                                    {u.blocked_by === "super_admin" && <div style={{ fontSize: 11, color: "#991b1b", fontWeight: 800, marginTop: 2 }}>🔒 Only Super Admin can Unblock</div>}
+                                    {u.blocked_by === "super_admin" && <div style={{ fontSize: 11, color: "#991b1b", fontWeight: 800, marginTop: 2 }}>Only Super Admin can Unblock</div>}
                                   </div>
                                   {isSuperAdmin ? (
-                                    <button onClick={() => unbanUser(u)} style={{ background: "#dcfce7", color: "#16a34a", padding: "6px 12px", borderRadius: 8, fontWeight: 800, fontSize: 11 }}>✅ Unban</button>
+                                    <button onClick={() => unbanUser(u)} style={{ background: "#dcfce7", color: "#16a34a", padding: "6px 12px", borderRadius: 8, fontWeight: 800, fontSize: 11 }}>Unban</button>
                                   ) : (
-                                    <span style={{ fontSize: 11, fontWeight: 800, color: "#64748b" }}>🔒 Super Admin Only</span>
+                                    <span style={{ fontSize: 11, fontWeight: 800, color: "#64748b" }}>Super Admin Only</span>
                                   )}
                                 </div>
                               ))}
@@ -1650,31 +1812,160 @@ export default function Home() {
           </div>
         )}
 
+        {/* ================= SUPER ADMIN COIN ADJUST MODAL ================= */}
+        {coinAdjustTarget && (
+          <div className="bz-modal" onClick={() => setCoinAdjustTarget(null)}>
+            <div className="bz-modal-card" style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
+              <div style={{ padding: 24 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <h2 style={{ fontSize: 19, fontWeight: 800 }}>Manage Coins — Super Admin</h2>
+                  <button className="bz-close" style={{ background: "#f1f5f9", color: "#333" }} onClick={() => setCoinAdjustTarget(null)}>✕</button>
+                </div>
+                <p style={{ fontSize: 12.5, color: "#64748b", marginBottom: 14 }}>User: <b>{coinAdjustTarget.email}</b> • Current Coins: <b style={{ color: "#f59e0b" }}>{coinAdjustTarget.coins || 0}</b></p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <select className="bz-select" value={coinAdjustMode} onChange={e => setCoinAdjustMode(e.target.value)}>
+                    <option value="add">Add Coins (+)</option>
+                    <option value="remove">Remove Coins (-)</option>
+                    <option value="set">Set Coins To Exact Value</option>
+                    <option value="reset">Reset Coins To 0</option>
+                  </select>
+                  {coinAdjustMode !== "reset" && (
+                    <input className="bz-input" value={coinAdjustAmount} onChange={e => setCoinAdjustAmount(e.target.value)} placeholder={coinAdjustMode === "set" ? "Enter final coin value, e.g. 200" : "Enter coin amount, e.g. 100"} type="number" />
+                  )}
+                  <input className="bz-input" value={coinAdjustReason} onChange={e => setCoinAdjustReason(e.target.value)} placeholder="Reason (e.g. Fraud coins, Bonus, Correction)" />
+                  <p style={{ fontSize: 11.5, color: "#92400e", background: "#fef3c7", padding: "8px 10px", borderRadius: 8 }}>Every change is saved in Coin History with reason. User can see it in Dashboard.</p>
+                  <button className="bz-primary" style={{ width: "100%" }} onClick={adjustCoinsBySuperAdmin}>{coinAdjustMode === "reset" ? "RESET COINS TO 0" : "APPLY COIN CHANGE"}</button>
+                  <button className="bz-ghost" style={{ width: "100%" }} onClick={() => setCoinAdjustTarget(null)}>Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= USER DASHBOARD MODAL ================= */}
+        {showDashboard && (
+          <div className="bz-modal" onClick={() => setShowDashboard(false)}>
+            <div className="bz-modal-card" style={{ maxWidth: 620 }} onClick={e => e.stopPropagation()}>
+              <div className="bz-drawer-head">
+                <h3>My Dashboard — {user?.name}</h3>
+                <button className="bz-close" onClick={() => setShowDashboard(false)}>✕</button>
+              </div>
+              <div style={{ padding: 22 }}>
+                <div style={{ background: "linear-gradient(135deg,#eef2ff,#f5f3ff)", border: "1px solid #c7d2fe", borderRadius: 12, padding: 14, marginBottom: 14 }}>
+                  <p style={{ fontSize: 13, color: "#4338ca", lineHeight: 1.6 }}>{dashboardConfig.welcomeMessage}</p>
+                  <p style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>{user?.email}</p>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 14 }}>
+                  <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 12, padding: 12, textAlign: "center" }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: "#92400e" }}>COINS</div>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: "#f59e0b" }}>{coins}</div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Total Earned: {totalEarnedCoins}</div>
+                  </div>
+                  {dashboardConfig.showWallet && (
+                    <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 12, textAlign: "center" }}>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: "#166534" }}>WALLET</div>
+                      <div style={{ fontSize: 22, fontWeight: 900, color: "#16a34a" }}>₹{walletBalance}</div>
+                      <div style={{ fontSize: 11, color: "#64748b" }}>Cashback Earned: ₹{totalCashbackEarned}</div>
+                    </div>
+                  )}
+                  <div style={{ background: "#eef2ff", border: "1px solid #c7d2fe", borderRadius: 12, padding: 12, textAlign: "center" }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: "#4338ca" }}>PENDING</div>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: "#7c3aed" }}>₹{pendingCashback}</div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Waiting for approval</div>
+                  </div>
+                </div>
+
+                {dashboardConfig.showLevel && (
+                  <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 14 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                      <b style={{ fontSize: 14 }}>Your Level: {userLevel}</b>
+                      {nextLevelCoins ? <span style={{ fontSize: 12, color: "#64748b" }}>{nextLevelCoins - coins} coins to next level</span> : <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 800 }}>Max Level Reached</span>}
+                    </div>
+                    <div style={{ background: "#f1f5f9", borderRadius: 999, height: 10, overflow: "hidden", marginTop: 10 }}>
+                      <div style={{ width: `${progressToNext}%`, height: "100%", background: "linear-gradient(90deg,#6366f1,#a855f7,#ec4899)", transition: "width .4s" }} />
+                    </div>
+                    <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
+                      <button className="bz-primary" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={() => { setShowDashboard(false); setShowCoinShop(true); }}>Claim / Redeem Coins</button>
+                      <button className="bz-ghost" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={() => { loadCoinHistory(); loadCashbackHistory(); }}>Refresh</button>
+                    </div>
+                  </div>
+                )}
+
+                {dashboardConfig.showCashback && (
+                  <div style={{ marginBottom: 14 }}>
+                    <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Cashback Requests</h4>
+                    {cashbackHistory.length === 0 ? (
+                      <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No cashback request yet. Shop from BAZARU link, enter Order ID and redeem coins.</p>
+                    ) : (
+                      <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+                        {cashbackHistory.map(h => (
+                          <div key={h.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "10px 12px", background: "#f8fafc", borderRadius: 10, fontSize: 12, flexWrap: "wrap" }}>
+                            <span>Order: <b>{h.target_email}</b> • ₹{h.amount}</span>
+                            <span style={{ fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: h.status === 'approved' ? "#dcfce7" : h.status === 'rejected' ? "#fee2e2" : "#fef3c7", color: h.status === 'approved' ? "#16a34a" : h.status === 'rejected' ? "#dc2626" : "#92400e" }}>{h.status.toUpperCase()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {dashboardConfig.showCoinHistory && (
+                  <div>
+                    <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Coin History — Full Record</h4>
+                    {coinHistory.length === 0 ? (
+                      <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No coin activity yet. Claim daily +10 coins to start.</p>
+                    ) : (
+                      <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+                        {coinHistory.map(h => (
+                          <div key={h.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "10px 12px", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, fontSize: 12, flexWrap: "wrap" }}>
+                            <div style={{ flex: 1, minWidth: 160 }}>
+                              <b style={{ textTransform: "capitalize" }}>{h.type.replace(/_/g, " ")}</b>
+                              {h.note && <div style={{ color: "#64748b", marginTop: 2, lineHeight: 1.5 }}>{h.note}</div>}
+                              {h.order_id && <div style={{ color: "#64748b", marginTop: 2 }}>Order ID: {h.order_id}</div>}
+                              <div style={{ color: "#94a3b8", marginTop: 2 }}>{h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : "-"}</div>
+                            </div>
+                            <div style={{ textAlign: "right" }}>
+                              <div style={{ fontWeight: 900, color: (h.coins_change || 0) >= 0 ? "#16a34a" : "#dc2626" }}>{(h.coins_change || 0) >= 0 ? "+" : ""}{h.coins_change} Coins</div>
+                              {h.amount > 0 && <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 800 }}>₹{h.amount} Cashback</div>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <button className="bz-ghost" style={{ width: "100%", marginTop: 14 }} onClick={() => setShowDashboard(false)}>Close Dashboard</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ================= EDIT PRODUCT MODAL ================= */}
         {editingProduct && (
           <div className="bz-modal" onClick={() => setEditingProduct(null)}>
             <div className="bz-modal-card" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
               <div style={{ padding: 24 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <h2 style={{ fontSize: 19, fontWeight: 800 }}>✏️ Edit Product</h2>
+                  <h2 style={{ fontSize: 19, fontWeight: 800 }}>Edit Product</h2>
                   <button className="bz-close" style={{ background: "#f1f5f9", color: "#333" }} onClick={() => setEditingProduct(null)}>✕</button>
                 </div>
                 <p style={{ fontSize: 12.5, color: "#64748b", marginBottom: 14 }}>
                   Editing: <b>{editingProduct.title}</b>
-                  {!isSuperAdmin && <span style={{ color: "#f59e0b", fontWeight: 800 }}> • Approval needed ⏳</span>}
+                  {!isSuperAdmin && <span style={{ color: "#f59e0b", fontWeight: 800 }}> • Approval needed</span>}
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <input className="bz-input" value={editProd.title} onChange={e => setEditProd({ ...editProd, title: e.target.value })} placeholder="Product title" />
                   <div style={{ display: "flex", gap: 9 }}>
-                    <input className="bz-input" value={editProd.price} onChange={e => setEditProd({ ...editProd, price: e.target.value })} placeholder="Price ₹" type="number" />
-                    <input className="bz-input" value={editProd.mrp} onChange={e => setEditProd({ ...editProd, mrp: e.target.value })} placeholder="MRP ₹" type="number" />
+                    <input className="bz-input" value={editProd.price} onChange={e => setEditProd({ ...editProd, price: e.target.value })} placeholder="Price Rs." type="number" />
+                    <input className="bz-input" value={editProd.mrp} onChange={e => setEditProd({ ...editProd, mrp: e.target.value })} placeholder="MRP Rs." type="number" />
                   </div>
                   <select className="bz-select" value={editProd.category} onChange={e => setEditProd({ ...editProd, category: e.target.value })}>
                     <option>Mobiles</option><option>Fashion</option><option>Electronics</option><option>Home</option><option>Beauty</option>
                   </select>
                   <input className="bz-input" value={editProd.image} onChange={e => setEditProd({ ...editProd, image: e.target.value })} placeholder="Image URL" />
                   <input className="bz-input" value={editProd.affiliate_url} onChange={e => setEditProd({ ...editProd, affiliate_url: e.target.value })} placeholder="Affiliate link" />
-                  <button className="bz-primary" style={{ width: "100%" }} onClick={saveEditProduct}>{isSuperAdmin ? "💾 SAVE CHANGES" : "📩 SEND FOR APPROVAL"}</button>
+                  <button className="bz-primary" style={{ width: "100%" }} onClick={saveEditProduct}>{isSuperAdmin ? "SAVE CHANGES" : "SEND FOR APPROVAL"}</button>
                   <button className="bz-ghost" style={{ width: "100%" }} onClick={() => setEditingProduct(null)}>Cancel</button>
                 </div>
               </div>
@@ -1688,7 +1979,7 @@ export default function Home() {
             <div className="bz-modal-card" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
               <div style={{ padding: 24 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <h2 style={{ fontSize: 19, fontWeight: 800, color: "#dc2626" }}>⛔ Ban User</h2>
+                  <h2 style={{ fontSize: 19, fontWeight: 800, color: "#dc2626" }}>Ban User</h2>
                   <button className="bz-close" style={{ background: "#f1f5f9", color: "#333" }} onClick={() => { setBanTarget(null); setBanReason(""); setBanDays("7"); }}>✕</button>
                 </div>
                 <p style={{ fontSize: 12.5, color: "#64748b", marginBottom: 14 }}>Banning: <b>{banTarget.email}</b></p>
@@ -1704,7 +1995,7 @@ export default function Home() {
                     <option value="365">1 Year</option>
                     <option value="3650">10 Years (Permanent)</option>
                   </select>
-                  <button className="bz-primary" style={{ width: "100%", background: "linear-gradient(135deg,#dc2626,#991b1b)" }} onClick={banUser}>⛔ CONFIRM BAN</button>
+                  <button className="bz-primary" style={{ width: "100%", background: "linear-gradient(135deg,#dc2626,#991b1b)" }} onClick={banUser}>CONFIRM BAN</button>
                   <button className="bz-ghost" style={{ width: "100%" }} onClick={() => { setBanTarget(null); setBanReason(""); setBanDays("7"); }}>Cancel</button>
                 </div>
               </div>
@@ -1712,7 +2003,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* ================= COIN SHOP MODAL - NEW CASHBACK 100 Coin = ₹5 ================= */}
+        {/* ================= COIN SHOP MODAL - 100 Coin = Rs.5 + Screenshot ================= */}
         {showCoinShop && (
           <div className="bz-modal" onClick={() => setShowCoinShop(false)}>
             <div className="bz-modal-card" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
@@ -1720,34 +2011,40 @@ export default function Home() {
                 <div style={{ fontSize: 48 }}>🪙</div>
                 <h2 style={{ fontSize: 22, fontWeight: 800 }}>Coin Shop</h2>
                 <p style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>You have <b style={{ color: "#f59e0b", fontSize: 16 }}>{coins} Coins</b> • Wallet: <b style={{ color: "#16a34a", fontSize: 16 }}>₹{walletBalance}</b></p>
-                <button className="bz-primary" style={{ width: "100%", margin: "14px 0 6px" }} onClick={claimCoins}>🎁 Claim Today's +10 Coin</button>
+                <button className="bz-primary" style={{ width: "100%", margin: "14px 0 6px" }} onClick={claimCoins}>Claim Today's +10 Coin</button>
                 <p style={{ fontSize: 11, color: "#94a3b8" }}>Once per day</p>
 
                 <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 12, padding: 12, marginTop: 14, textAlign: "left" }}>
-                  <b style={{ fontSize: 12.5, color: "#92400e" }}>⚠️ Important - Dhyan se padho</b>
+                  <b style={{ fontSize: 12.5, color: "#92400e" }}>Important — Please Read</b>
                   <p style={{ fontSize: 12, color: "#92400e", marginTop: 4, lineHeight: 1.6 }}>
-                    Amazon / Flipkart BAZARU ka Coupon accept <b>nahi</b> karta.<br/>
-                    Isliye yaha <b>Cashback</b> milega. BAZARU ke link se kharido → Order ID daalo → Deliver hone ke baad paisa Wallet me.
+                    Amazon / Flipkart do not accept BAZARU coupons.<br />
+                    So you will get <b>Cashback</b> here. Buy from BAZARU link → Enter Order ID → After delivery, money will come to Wallet.
                   </p>
                 </div>
 
                 <div style={{ textAlign: "left", marginTop: 12 }}>
-                  <label style={{ fontSize: 12, fontWeight: 800 }}>🛒 Apna Order ID daalo:</label>
+                  <label style={{ fontSize: 12, fontWeight: 800 }}>Enter Your Order ID:</label>
                   <input className="bz-input" value={orderIdInput} onChange={e => setOrderIdInput(e.target.value)} placeholder="Ex: 402-1234567-1234567" style={{ marginTop: 6 }} />
-                  <p style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>Amazon App → Your Orders me milega. Bina Order ID ke Redeem nahi hoga.</p>
+                  <p style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>You will find it in Amazon App → Your Orders. Redeem will not work without Order ID.</p>
+                </div>
+
+                <div style={{ textAlign: "left", marginTop: 12 }}>
+                  <label style={{ fontSize: 12, fontWeight: 800 }}>Order Screenshot Link (Optional but Recommended):</label>
+                  <input className="bz-input" value={orderScreenshot} onChange={e => setOrderScreenshot(e.target.value)} placeholder="Paste Google Drive / Imgur link of order screenshot" style={{ marginTop: 6 }} />
+                  <p style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>Upload screenshot to Google Drive / Imgur and paste link here. Admin will verify faster.</p>
                 </div>
 
                 <div style={{ textAlign: "left", marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fffbeb", border: "1px solid #fde68a", padding: 12, borderRadius: 12 }}>
-                    <div><b style={{ fontSize: 14 }}>🪙 100 Coins</b><div style={{ fontSize: 12, color: "#64748b" }}>₹5 Cashback</div></div>
+                    <div><b style={{ fontSize: 14 }}>100 Coins</b><div style={{ fontSize: 12, color: "#64748b" }}>₹5 Cashback</div></div>
                     <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => redeemCoins(100, "₹5 Cashback")}>Redeem</button>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f0fdf4", border: "1px solid #bbf7d0", padding: 12, borderRadius: 12 }}>
-                    <div><b style={{ fontSize: 14 }}>🪙 250 Coins</b><div style={{ fontSize: 12, color: "#64748b" }}>₹12 Cashback</div></div>
+                    <div><b style={{ fontSize: 14 }}>250 Coins</b><div style={{ fontSize: 12, color: "#64748b" }}>₹12 Cashback</div></div>
                     <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => redeemCoins(250, "₹12 Cashback")}>Redeem</button>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#eef2ff", border: "1px solid #c7d2fe", padding: 12, borderRadius: 12 }}>
-                    <div><b style={{ fontSize: 14 }}>🪙 500 Coins</b><div style={{ fontSize: 12, color: "#64748b" }}>₹25 Cashback</div></div>
+                    <div><b style={{ fontSize: 14 }}>500 Coins</b><div style={{ fontSize: 12, color: "#64748b" }}>₹25 Cashback</div></div>
                     <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => redeemCoins(500, "₹25 Cashback")}>Redeem</button>
                   </div>
                 </div>
