@@ -7,33 +7,51 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 const ADMIN_EMAIL = "run4ravish@gmail.com";
-// === IMGBAZAR LINK - Your Real Link ===
 const IMGBAZAR_URL = "https://imgbazar.pages.dev/";
 
 /* ============================================================
-   DATA
+   DATA - Categories now like Flipkart
 ============================================================ */
 const DEFAULT_PRODUCTS = [
   { id: "c09fbc05-5369-48c8-9c3c-b47cde236c7b", title: "Wireless Bluetooth Earbuds", slug: "wireless-bluetooth-earbuds", price: 999, mrp: 2999, image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800", category: "Electronics", rating: "4.5", affiliate_url: "https://www.amazon.in/dp/B0CXYZ123", is_active: true },
   { id: "39e156f9-cb62-46c5-b622-8b81d2bcd23b", title: "Smart Watch with Fitness Tracker", slug: "smart-watch-fitness", price: 1499, mrp: 4999, image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800", category: "Electronics", rating: "4.4", affiliate_url: "https://www.amazon.in/dp/B0CXYZ124", is_active: true },
   { id: "6692f0fe-297a-42c5-9894-3c0dc4c39461", title: "Men Casual Shirt", slug: "men-casual-shirt", price: 599, mrp: 1499, image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800", category: "Fashion", rating: "4.3", affiliate_url: "https://www.amazon.in/dp/B0CXYZ125", is_active: true },
   { id: "ec17db71-6365-4040-b2cb-30cadcdf9aa4", title: "Women Kurti Set", slug: "women-kurti-set", price: 799, mrp: 1999, image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800", category: "Fashion", rating: "4.6", affiliate_url: "https://www.amazon.in/dp/B0CXYZ126", is_active: true },
-  { id: "b8015a8c-e213-4019-befa-1727cbfe866b", title: "Stainless Steel Water Bottle 1L", slug: "steel-water-bottle-1l", price: 499, mrp: 999, image: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800", category: "Home", rating: "4.5", affiliate_url: "https://www.amazon.in/dp/B0CXYZ127", is_active: true },
+  { id: "b8015a8c-e213-4019-befa-1727cbfe866b", title: "Stainless Steel Water Bottle 1L", slug: "steel-water-bottle-1l", price: 499, mrp: 999, image: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800", category: "Home & Furniture", rating: "4.5", affiliate_url: "https://www.amazon.in/dp/B0CXYZ127", is_active: true },
+  { id: "a1b2c3d4-0001-4000-8000-000000000001", title: "Running Shoes for Men", slug: "running-shoes-men", price: 899, mrp: 2499, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800", category: "Footwear", rating: "4.4", affiliate_url: "https://www.amazon.in/dp/B0CXYZ128", is_active: true },
+  { id: "a1b2c3d4-0002-4000-8000-000000000002", title: "Air Fryer 4L - Oil Free Cooking", slug: "air-fryer-4l", price: 2999, mrp: 6999, image: "https://images.unsplash.com/photo-1626074353765-517a681e40be?w=800", category: "Appliances", rating: "4.6", affiliate_url: "https://www.amazon.in/dp/B0CXYZ129", is_active: true },
+  { id: "a1b2c3d4-0003-4000-8000-000000000003", title: "Baby Soft Toy - Teddy Bear", slug: "baby-teddy-bear", price: 399, mrp: 999, image: "https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=800", category: "Toys & Baby", rating: "4.7", affiliate_url: "https://www.amazon.in/dp/B0CXYZ130", is_active: true },
+  { id: "a1b2c3d4-0004-4000-8000-000000000004", title: "Face Wash + Vitamin C Serum Combo", slug: "face-wash-serum-combo", price: 449, mrp: 999, image: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800", category: "Beauty", rating: "4.3", affiliate_url: "https://www.amazon.in/dp/B0CXYZ131", is_active: true },
+  { id: "a1b2c3d4-0005-4000-8000-000000000005", title: "Yoga Mat Anti-Skid 8mm", slug: "yoga-mat-8mm", price: 599, mrp: 1499, image: "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?w=800", category: "Sports & Fitness", rating: "4.5", affiliate_url: "https://www.amazon.in/dp/B0CXYZ132", is_active: true },
 ];
+
+// === ALL CATEGORIES LIST - Used in Admin Add Product + Edit Product also ===
+const ALL_CATEGORIES = ["Mobiles", "Fashion", "Electronics", "Home & Furniture", "Appliances", "Beauty", "Toys & Baby", "Grocery", "Sports & Fitness", "Footwear", "Jewellery", "Books", "Stationery", "Automotive", "Health & Care"];
 
 const CATEGORIES = [
   { name: "All", icon: "🏷️" },
   { name: "Mobiles", icon: "📱" },
   { name: "Fashion", icon: "👗" },
   { name: "Electronics", icon: "💻" },
-  { name: "Home", icon: "🏠" },
+  { name: "Home & Furniture", icon: "🏠" },
+  { name: "Appliances", icon: "🔌" },
   { name: "Beauty", icon: "💄" },
+  { name: "Toys & Baby", icon: "🧸" },
+  { name: "Grocery", icon: "🛒" },
+  { name: "Sports & Fitness", icon: "🏋️" },
+  { name: "Footwear", icon: "👟" },
+  { name: "Jewellery", icon: "💍" },
+  { name: "Books", icon: "📚" },
+  { name: "Stationery", icon: "✏️" },
+  { name: "Automotive", icon: "🚗" },
+  { name: "Health & Care", icon: "💊" },
 ];
 
 const SLIDES = [
   { title: "Big Saving Days Are Live!", sub: "Up to 80% Off + Extra Discount on Top Brands", cta: "Shop Now", emoji: "🛍️", bg: "linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#ec4899 100%)" },
   { title: "Electronics Mega Sale", sub: "Earbuds, Watches, Speakers — Starting ₹499 Only", cta: "Grab Deal", emoji: "🎧", bg: "linear-gradient(135deg,#0ea5e9 0%,#6366f1 50%,#a855f7 100%)" },
   { title: "Fashion Fest is Here", sub: "Flat 70% Off on Kurtis, Shirts & Shoes", cta: "Explore", emoji: "👟", bg: "linear-gradient(135deg,#f97316 0%,#fb7185 50%,#ec4899 100%)" },
+  { title: "Grocery & Home Essentials", sub: "Daily Needs Starting ₹99 Only - Free Delivery", cta: "Shop Grocery", emoji: "🛒", bg: "linear-gradient(135deg,#16a34a 0%,#059669 50%,#0d9488 100%)" },
 ];
 
 const PAGES = {
@@ -45,16 +63,13 @@ const PAGES = {
   refund: { title: "Refund & Return Policy", body: "Since BAZARU does not sell products directly, we do not process refunds.\n\nIf you bought a product via our link and want to return / refund it, please contact the seller directly (Amazon / Flipkart / Myntra) from your Orders page.\n\nIf you face any issue with a deal link, email us at support@bazaru.in and we will help you." },
   shipping: { title: "Shipping Policy", body: "BAZARU does not ship products. Shipping is done by the partner store where you buy.\n\nDelivery time, shipping charges and tracking will be shown on the partner website at checkout.\n\nMost partners offer Free Delivery above ₹499." },
 };
-
 const getReviews = (id) => {
   let h = 0;
   for (let i = 0; i < String(id).length; i++) h = (h * 31 + String(id).charCodeAt(i)) >>> 0;
   return 500 + (h % 15000);
 };
 
-/* ============================================================
-   GLOBAL CSS - All previous CSS retained, nothing removed
-============================================================ */
+/* GLOBAL CSS - Same as before, nothing removed */
 const CSS = `
 .bz-app{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f1f3f6;color:#0f172a;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
 .bz-app *,.bz-app *::before,.bz-app *::after{box-sizing:border-box;margin:0;padding:0}
@@ -234,9 +249,6 @@ const CSS = `
 }
 `;
 
-/* ============================================================
-   COMPONENT
-============================================================ */
 export default function Home() {
   const [products, setProducts] = useState(DEFAULT_PRODUCTS);
   const [loading, setLoading] = useState(true);
@@ -283,8 +295,6 @@ export default function Home() {
   const [loginHistory, setLoginHistory] = useState([]);
   const [loginSearch, setLoginSearch] = useState("");
   const [loginFilter, setLoginFilter] = useState("all");
-
-  // === LEVEL 3: Permissions + Ban + Announcement ===
   const [adminRole, setAdminRole] = useState("full_admin");
   const [adminPerms, setAdminPerms] = useState({ products: true, users: true, sliders: true, clicks: true, logins: true, approvals: true });
   const [banTarget, setBanTarget] = useState(null);
@@ -293,8 +303,6 @@ export default function Home() {
   const [announcement, setAnnouncement] = useState("");
   const [newAnnouncement, setNewAnnouncement] = useState("");
   const [banList, setBanList] = useState([]);
-
-  // === CASHBACK + COIN HISTORY + USER DASHBOARD + IMGBAZAR ===
   const [walletBalance, setWalletBalance] = useState(0);
   const [orderIdInput, setOrderIdInput] = useState("");
   const [orderScreenshot, setOrderScreenshot] = useState("");
@@ -307,16 +315,16 @@ export default function Home() {
   const [coinAdjustAmount, setCoinAdjustAmount] = useState("");
   const [coinAdjustMode, setCoinAdjustMode] = useState("add");
   const [coinAdjustReason, setCoinAdjustReason] = useState("");
-
-  // === LEVEL 1: Overview + Activity Log + Search/Sort + Bulk Action ===
   const [activityLog, setActivityLog] = useState([]);
   const [activitySearch, setActivitySearch] = useState("");
   const [adminProductSearch, setAdminProductSearch] = useState("");
   const [adminProductSort, setAdminProductSort] = useState("newest");
   const [selectedProducts, setSelectedProducts] = useState([]);
+  const [chartFilter, setChartFilter] = useState("daily");
+  const [adminCoinHistory, setAdminCoinHistory] = useState([]);
+  const [coinHistorySearch, setCoinHistorySearch] = useState("");
 
   const notify = (msg, type = "success") => setToast({ msg, type, id: Date.now() });
-
   const isBlockedBySuperAdmin = (u) => u?.blocked_by === "super_admin" || u?.blocked_by === "super";
   const canUnblockUser = (u) => {
     if (!u?.is_blocked) return false;
@@ -324,17 +332,51 @@ export default function Home() {
     return true;
   };
 
-  /* ---------- ACTIVITY LOG - LEVEL 1 ---------- */
+  const exportToCSV = (rows, filename) => {
+    if (!rows || rows.length === 0) return notify("Nothing to export!", "error");
+    const headers = Object.keys(rows[0]);
+    const csv = [headers.join(","), ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+    notify(`${filename} downloaded!`);
+  };
+  const exportUsersCSV = () => exportToCSV(allUsers.map(u => ({ email: u.email, coins: u.coins || 0, wallet: u.wallet_balance || 0, is_admin: u.is_admin ? "Yes" : "No", is_blocked: u.is_blocked ? "Yes" : "No", login_count: u.login_count || 0, last_login: u.last_login_at || "", joined: u.created_at || "" })), "bazaru-users.csv");
+  const exportClicksCSV = () => exportToCSV(clicks.map(c => ({ email: c.email || "", product: c.product_title || "", date: c.created_at || "" })), "bazaru-clicks.csv");
+  const exportCoinsCSV = () => exportToCSV(adminCoinHistory.map(h => ({ email: h.email || "", type: h.type || "", coins_change: h.coins_change || 0, amount: h.amount || 0, order_id: h.order_id || "", note: h.note || "", date: h.created_at || "" })), "bazaru-coin-history.csv");
+
+  const getTopProductsChart = () => {
+    const map = {};
+    clicks.forEach(c => { const t = c.product_title || "Unknown"; map[t] = (map[t] || 0) + 1; });
+    return Object.entries(map).map(([title, count]) => ({ title, count })).sort((a, b) => b.count - a.count).slice(0, 5);
+  };
+  const getDailyClicksChart = (days) => {
+    const out = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const label = d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      const count = clicks.filter(c => c.created_at && new Date(c.created_at).toDateString() === d.toDateString()).length;
+      out.push({ label, count });
+    }
+    return out;
+  };
+  const loadAdminCoinHistory = async () => {
+    try {
+      const { data } = await supabase.from("coin_history").select("*").order("created_at", { ascending: false }).limit(200);
+      if (data) setAdminCoinHistory(data);
+    } catch (e) {}
+  };
   const logActivity = async (action, target, details) => {
     const entry = { admin_email: user?.email || "Unknown", action, target: target || "", details: details || "", created_at: new Date().toISOString() };
     setActivityLog(prev => [entry, ...prev].slice(0, 200));
-    try { await supabase.from("activity_log").insert([entry]); } catch (e) { console.log("Activity log skipped:", e?.message); }
+    try { await supabase.from("activity_log").insert([entry]); } catch (e) {}
     try {
       const prev = JSON.parse(localStorage.getItem("bazaru_activity_log") || "[]");
       localStorage.setItem("bazaru_activity_log", JSON.stringify([entry, ...prev].slice(0, 200)));
     } catch (e) {}
   };
-
   const loadActivityLog = async () => {
     try {
       const { data } = await supabase.from("activity_log").select("*").order("created_at", { ascending: false }).limit(200);
@@ -345,18 +387,11 @@ export default function Home() {
       if (local.length > 0) setActivityLog(local);
     } catch (e) {}
   };
-
-  /* ---------- BULK ACTION - LEVEL 1 ---------- */
-  const toggleSelectProduct = (id) => {
-    setSelectedProducts(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
+  const toggleSelectProduct = (id) => setSelectedProducts(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   const bulkHideProducts = async () => {
     if (selectedProducts.length === 0) return notify("Select at least 1 product first!", "error");
     if (!confirm(`Hide ${selectedProducts.length} products?`)) return;
-    for (const id of selectedProducts) {
-      await supabase.from("products").update({ is_active: false }).eq("id", id);
-    }
+    for (const id of selectedProducts) await supabase.from("products").update({ is_active: false }).eq("id", id);
     const moved = products.filter(p => selectedProducts.includes(p.id));
     setProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
     setHiddenProducts(prev => [...moved, ...prev]);
@@ -364,23 +399,18 @@ export default function Home() {
     notify(`${selectedProducts.length} products hidden`);
     setSelectedProducts([]);
   };
-
   const bulkDeleteProducts = async () => {
     if (selectedProducts.length === 0) return notify("Select at least 1 product first!", "error");
-    if (!confirm(`Delete ${selectedProducts.length} products permanently? This cannot be undone!`)) return;
+    if (!confirm(`Delete ${selectedProducts.length} products permanently?`)) return;
     if (!isSuperAdmin) {
       for (const id of selectedProducts) {
         const p = products.find(x => x.id === id);
         await supabase.from("approvals").insert([{ type: 'delete_product', requested_by: user.email, target_email: p?.title || id, target_id: id, status: 'pending' }]);
       }
       notify("Bulk Delete Request sent to Super Admin!");
-      setSelectedProducts([]);
-      loadApprovals();
-      return;
+      setSelectedProducts([]); loadApprovals(); return;
     }
-    for (const id of selectedProducts) {
-      await supabase.from("products").delete().eq("id", id);
-    }
+    for (const id of selectedProducts) await supabase.from("products").delete().eq("id", id);
     const deleted = products.filter(p => selectedProducts.includes(p.id));
     setProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
     setHiddenProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
@@ -388,12 +418,9 @@ export default function Home() {
     notify(`${selectedProducts.length} products deleted`, "error");
     setSelectedProducts([]);
   };
-
   const bulkShowProducts = async () => {
     if (selectedProducts.length === 0) return notify("Select at least 1 product first!", "error");
-    for (const id of selectedProducts) {
-      await supabase.from("products").update({ is_active: true }).eq("id", id);
-    }
+    for (const id of selectedProducts) await supabase.from("products").update({ is_active: true }).eq("id", id);
     const moved = hiddenProducts.filter(p => selectedProducts.includes(p.id));
     setHiddenProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
     setProducts(prev => [...moved, ...prev]);
@@ -401,22 +428,9 @@ export default function Home() {
     notify(`${selectedProducts.length} products visible again`);
     setSelectedProducts([]);
   };
-
-  /* ---------- COIN HISTORY LOGGER ---------- */
   const logCoinHistory = async (targetUser, type, coinsChange, amount, orderId, note) => {
-    try {
-      await supabase.from("coin_history").insert([{
-        user_id: targetUser?.id || user?.id,
-        email: targetUser?.email || user?.email,
-        type: type,
-        coins_change: coinsChange || 0,
-        amount: amount || 0,
-        order_id: orderId || null,
-        note: note || ""
-      }]);
-    } catch (e) { console.log("Coin history log skipped:", e?.message); }
+    try { await supabase.from("coin_history").insert([{ user_id: targetUser?.id || user?.id, email: targetUser?.email || user?.email, type: type, coins_change: coinsChange || 0, amount: amount || 0, order_id: orderId || null, note: note || "" }]); } catch (e) {}
   };
-
   const loadCoinHistory = async (targetId) => {
     const uid = targetId || user?.id;
     if (!uid) return;
@@ -425,7 +439,6 @@ export default function Home() {
       if (data) setCoinHistory(data);
     } catch (e) {}
   };
-
   const loadCashbackHistory = async (targetId) => {
     const uid = targetId || user?.id;
     if (!uid) return;
@@ -434,7 +447,6 @@ export default function Home() {
       if (data) setCashbackHistory(data);
     } catch (e) {}
   };
-
   const loadDashboardConfig = async () => {
     try {
       const { data } = await supabase.from("dashboard_config").select("*").eq("key", "global").single();
@@ -447,7 +459,6 @@ export default function Home() {
       }
     } catch (e) {}
   };
-
   const saveDashboardConfig = async (newConfig) => {
     if (!isSuperAdmin) return notify("Only Super Admin can control Dashboard settings!", "error");
     setDashboardConfig(newConfig);
@@ -456,7 +467,6 @@ export default function Home() {
       notify("Dashboard settings saved");
     } catch (e) { notify("Saved locally. Dashboard table not found, please run SQL.", "error"); }
   };
-
   const toggleUserDashboard = async (targetUser, enabled) => {
     if (!isSuperAdmin && !isAdmin) return notify("Only Admin can control User Dashboard!", "error");
     const { error } = await supabase.from("profiles").update({ dashboard_enabled: enabled }).eq("id", targetUser.id);
@@ -464,18 +474,13 @@ export default function Home() {
     notify(enabled ? "User Dashboard Enabled" : "User Dashboard Disabled for this user");
     loadAllUsers();
   };
-
   const openDashboard = async () => {
     if (!user) return notify("Please Login first!", "error");
     if (!dashboardConfig.enabled) return notify("Dashboard is currently disabled by Admin.", "error");
     if (!userDashboardEnabled && !isSuperAdmin) return notify("Your Dashboard is disabled by Admin. Please contact support.", "error");
-    await loadCoinHistory();
-    await loadCashbackHistory();
-    await loadWallet();
+    await loadCoinHistory(); await loadCashbackHistory(); await loadWallet();
     setShowDashboard(true);
   };
-
-  /* ---------- LOGIN HISTORY ---------- */
   const recordLogin = async (authUser, prof) => {
     const now = new Date().toISOString();
     const entry = { id: Date.now(), email: authUser.email, user_id: authUser.id, created_at: now, status: prof?.is_blocked ? "blocked" : "success" };
@@ -500,16 +505,14 @@ export default function Home() {
     const fromUsers = (allUsers || []).filter(u => u.last_login_at).map((u, i) => ({ id: u.id || i, email: u.email, user_id: u.id, created_at: u.last_login_at, status: u.is_blocked ? "blocked" : "success" }));
     setLoginHistory(fromUsers);
   };
-
   const loadProfile = async (authUser) => {
     if (!authUser) return null;
     const { data: existing } = await supabase.from("profiles").select("*").eq("email", authUser.email).maybeSingle();
     if (existing) return existing;
     const { data: newProf, error } = await supabase.from("profiles").insert([{ id: authUser.id, email: authUser.email, name: authUser.email.split("@")[0], coins: 10, is_admin: authUser.email === ADMIN_EMAIL }]).select().single();
-    if (error) { console.log("Profile insert error:", error.message); return { id: authUser.id, email: authUser.email, name: authUser.email.split("@")[0], coins: 10, is_admin: authUser.email === ADMIN_EMAIL }; }
+    if (error) return { id: authUser.id, email: authUser.email, name: authUser.email.split("@")[0], coins: 10, is_admin: authUser.email === ADMIN_EMAIL };
     return newProf;
   };
-
   const handleSignup = async () => {
     if (!email.includes("@")) return notify("Enter a valid email", "error");
     if (password.length < 6) return notify("Password must be at least 6 characters", "error");
@@ -520,7 +523,6 @@ export default function Home() {
     notify("Account created! Now Login");
     setAuthMode("login");
   };
-
   const handleAuthLogin = async () => {
     if (!email || !password) return notify("Enter both Email & Password", "error");
     setAuthLoading(true);
@@ -535,61 +537,46 @@ export default function Home() {
       return notify(`Your account has been blocked.${reason}${until}`, "error");
     }
     const u = { id: data.user.id, email: data.user.email, name: prof?.name || email.split("@")[0], is_admin: prof?.is_admin === true, coins: prof?.coins || 0 };
-    setUser(u);
-    setCoins(prof?.coins || 0);
-    setWalletBalance(prof?.wallet_balance || 0);
-    setUserDashboardEnabled(prof?.dashboard_enabled !== false);
+    setUser(u); setCoins(prof?.coins || 0); setWalletBalance(prof?.wallet_balance || 0); setUserDashboardEnabled(prof?.dashboard_enabled !== false);
     if (prof?.is_admin === true || data.user.email === ADMIN_EMAIL) setIsAdmin(true);
     setShowLogin(false); setPassword("");
     await recordLogin(data.user, prof);
     notify(`Welcome, ${u.name}!`);
   };
-
   const handleForgot = async () => {
     if (!email.includes("@")) return notify("Enter email first, then press Forgot", "error");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
     if (error) return notify(error.message, "error");
     notify("Reset link sent to your email! Check your inbox");
   };
-
   const handleChangePassword = async () => {
     if (newPassword.length < 6) return notify("New password must be 6+ characters", "error");
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) return notify(error.message, "error");
-    notify("Password changed");
-    setNewPassword("");
+    notify("Password changed"); setNewPassword("");
   };
-
   const handleResetPassword = async () => {
     if (newPassword.length < 6) return notify("Password must be at least 6 characters", "error");
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) return notify(error.message, "error");
     notify("Password changed! Now Login");
-    setShowResetPassword(false);
-    setNewPassword("");
-    setShowLogin(true);
+    setShowResetPassword(false); setNewPassword(""); setShowLogin(true);
   };
-
   const logout = async () => {
     await supabase.auth.signOut();
     setUser(null); setIsAdmin(false); setCoins(0); setWalletBalance(0);
     notify("Logged out", "error");
   };
-
-  /* ---------- ADMIN ---------- */
   const isSuperAdmin = user?.email === ADMIN_EMAIL;
-
   const loadAllUsers = async () => {
     const { data } = await supabase.from("profiles").select("*").order("created_at", { ascending: false });
     if (data) setAllUsers(data);
   };
-
   const loadWallet = async () => {
     if (!user?.id) return;
     const { data } = await supabase.from("profiles").select("wallet_balance").eq("id", user.id).single();
     if (data) setWalletBalance(data.wallet_balance || 0);
   };
-
   const loadPerms = async () => {
     if (!user) return;
     if (user.email === ADMIN_EMAIL) {
@@ -606,115 +593,80 @@ export default function Home() {
           setAdminPerms({ products: true, users: true, sliders: true, clicks: true, logins: true, approvals: true, ...p });
         }
       }
-    } catch (e) { console.log("loadPerms:", e?.message); }
+    } catch (e) {}
   };
-
   const canSee = (tab) => {
     if (isSuperAdmin) return true;
     if (adminRole === "full_admin") return true;
     if (adminRole === "limited_admin") return adminPerms[tab] === true;
     return false;
   };
-
   const checkAutoUnblock = async () => {
     try {
       const now = new Date().toISOString();
-      const { data } = await supabase.from("profiles").select("id, email")
-        .not("banned_until", "is", null)
-        .lt("banned_until", now);
+      const { data } = await supabase.from("profiles").select("id, email").not("banned_until", "is", null).lt("banned_until", now);
       if (data && data.length > 0) {
-        for (const u of data) {
-          await supabase.from("profiles").update({ is_blocked: false, banned_until: null, ban_reason: null, blocked_by: null }).eq("id", u.id);
-        }
+        for (const u of data) await supabase.from("profiles").update({ is_blocked: false, banned_until: null, ban_reason: null, blocked_by: null }).eq("id", u.id);
         loadAllUsers();
       }
-    } catch (e) { console.log("checkAutoUnblock:", e?.message); }
+    } catch (e) {}
   };
-
   const banUser = async () => {
     if (!banTarget || !isSuperAdmin) return notify("Only Super Admin can ban", "error");
     if (!banReason.trim()) return notify("Enter a ban reason", "error");
     const days = Number(banDays) || 7;
     const until = new Date(); until.setDate(until.getDate() + days);
-    const { error } = await supabase.from("profiles").update({
-      is_blocked: true,
-      banned_until: until.toISOString(),
-      ban_reason: banReason.trim(),
-      blocked_by: "super_admin",
-    }).eq("id", banTarget.id);
+    const { error } = await supabase.from("profiles").update({ is_blocked: true, banned_until: until.toISOString(), ban_reason: banReason.trim(), blocked_by: "super_admin" }).eq("id", banTarget.id);
     if (error) return notify("Ban failed: " + error.message, "error");
     await logActivity("BAN USER", banTarget.email, `Reason: ${banReason} | Days: ${days}`);
-    notify(`${banTarget.email} banned for ${days} days (Only Super Admin can unblock)`);
+    notify(`${banTarget.email} banned for ${days} days`);
     setBanTarget(null); setBanReason(""); setBanDays("7");
     loadAllUsers(); loadBanList(); loadActivityLog();
   };
-
   const unbanUser = async (u) => {
-    if (isBlockedBySuperAdmin(u) && !isSuperAdmin) {
-      return notify("This user was blocked by Super Admin. Only Super Admin can unblock!", "error");
-    }
+    if (isBlockedBySuperAdmin(u) && !isSuperAdmin) return notify("This user was blocked by Super Admin. Only Super Admin can unblock!", "error");
     const { error } = await supabase.from("profiles").update({ is_blocked: false, banned_until: null, ban_reason: null, blocked_by: null }).eq("id", u.id);
     if (error) return notify("Unban failed: " + error.message, "error");
     await logActivity("UNBAN USER", u.email, "User unbanned");
     notify("User unbanned");
     loadAllUsers(); loadBanList(); loadActivityLog();
   };
-
   const loadBanList = async () => {
     try {
       const { data } = await supabase.from("profiles").select("*").eq("is_blocked", true).order("banned_until", { ascending: false });
       setBanList(data || []);
     } catch (e) {}
   };
-
   const saveAnnouncement = async () => {
     try {
       localStorage.setItem("bazaru_announcement", newAnnouncement);
       setAnnouncement(newAnnouncement);
-      try {
-        await supabase.from("site_settings").upsert({ key: "announcement", value: newAnnouncement, updated_at: new Date().toISOString() }, { onConflict: "key" });
-      } catch (e) { console.log("site_settings save skipped:", e?.message); }
+      try { await supabase.from("site_settings").upsert({ key: "announcement", value: newAnnouncement, updated_at: new Date().toISOString() }, { onConflict: "key" }); } catch (e) {}
       await logActivity("ANNOUNCEMENT", "Site Banner", newAnnouncement);
       notify("Announcement saved");
     } catch (e) { notify("Save failed", "error"); }
   };
-
   const saveAdminPerms = async (targetId, role, perms) => {
     if (!isSuperAdmin) return notify("Only Super Admin can change permissions", "error");
     const { error } = await supabase.from("profiles").update({ admin_role: role, admin_perms: perms }).eq("id", targetId);
     if (error) return notify("Error: " + error.message, "error");
-    notify("Permissions updated");
-    loadAllUsers();
+    notify("Permissions updated"); loadAllUsers();
   };
-
   const loadApprovals = async () => {
     const { data } = await supabase.from("approvals").select("*").eq("status", "pending").order("created_at", { ascending: false });
     if (data) setApprovals(data);
   };
-
   const loadHiddenProducts = async () => {
-    const { data, error } = await supabase.from("products").select("*")
-      .eq("is_active", false).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("products").select("*").eq("is_active", false).order("created_at", { ascending: false });
     if (error) return notify("Could not load hidden products: " + error.message, "error");
     setHiddenProducts(data || []);
   };
-
   const sendApprovalRequest = async (type, targetUser, extra = {}) => {
-    const { error } = await supabase.from("approvals").insert([{
-      type: type,
-      requested_by: user.email,
-      target_email: targetUser.email,
-      target_id: targetUser.id,
-      amount: extra.amount || 0,
-      make_admin: extra.make_admin || false,
-      status: 'pending'
-    }]);
+    const { error } = await supabase.from("approvals").insert([{ type: type, requested_by: user.email, target_email: targetUser.email, target_id: targetUser.id, amount: extra.amount || 0, make_admin: extra.make_admin || false, status: 'pending' }]);
     if (error) return notify("Error: " + error.message, "error");
     notify("Request sent to Super Admin! Wait for approval");
     loadApprovals();
   };
-
-  /* === SUPER ADMIN COIN CONTROL - Add / Remove / Set / Reset === */
   const adjustCoinsBySuperAdmin = async () => {
     if (!isSuperAdmin) return notify("Only Super Admin can manipulate coins!", "error");
     if (!coinAdjustTarget) return notify("Select a user first", "error");
@@ -722,9 +674,7 @@ export default function Home() {
     if (!coinAdjustAmount || isNaN(amt)) return notify("Enter a valid coin amount", "error");
     const { data: prof } = await supabase.from("profiles").select("coins").eq("id", coinAdjustTarget.id).single();
     const current = prof?.coins || 0;
-    let newTotal = current;
-    let change = 0;
-    let logType = "admin_adjust";
+    let newTotal = current; let change = 0; let logType = "admin_adjust";
     let note = coinAdjustReason.trim() || "Adjusted by Super Admin";
     if (coinAdjustMode === "add") { newTotal = current + amt; change = amt; }
     if (coinAdjustMode === "remove") { newTotal = Math.max(0, current - amt); change = -(current - newTotal); }
@@ -737,9 +687,8 @@ export default function Home() {
     if (user?.id === coinAdjustTarget.id) setCoins(newTotal);
     notify(`${coinAdjustTarget.email} coins updated: ${current} -> ${newTotal}`);
     setCoinAdjustTarget(null); setCoinAdjustAmount(""); setCoinAdjustReason(""); setCoinAdjustMode("add");
-    loadAllUsers(); loadCoinHistory(coinAdjustTarget.id); loadActivityLog();
+    loadAllUsers(); loadCoinHistory(coinAdjustTarget.id); loadActivityLog(); loadAdminCoinHistory();
   };
-
   const approveRequest = async (req) => {
     if (!isSuperAdmin) return notify("Only Super Admin can approve!", "error");
     if (req.type === 'cashback') {
@@ -751,8 +700,8 @@ export default function Home() {
       const targetUser = allUsers.find(u => u.id === req.target_id) || { id: req.target_id, email: req.requested_by };
       await logCoinHistory(targetUser, "cashback_approved", 0, req.amount, req.target_email, `Cashback approved. Order ID: ${req.target_email}${req.screenshot_url ? ` Screenshot: ${req.screenshot_url}` : ""}`);
       await logActivity("APPROVE CASHBACK", req.requested_by, `Rs.${req.amount} | Order: ${req.target_email}`);
-      notify(`Cashback ₹${req.amount} Approved! Added to user wallet.`);
-      loadAllUsers(); loadApprovals(); loadLoginHistory(); loadBanList(); loadActivityLog();
+      notify(`Cashback ₹${req.amount} Approved!`);
+      loadAllUsers(); loadApprovals(); loadLoginHistory(); loadBanList(); loadActivityLog(); loadAdminCoinHistory();
       return;
     }
     if (req.type === 'block') {
@@ -766,9 +715,7 @@ export default function Home() {
       const targetUser = allUsers.find(u => u.id === req.target_id) || { id: req.target_id, email: req.requested_by };
       await logCoinHistory(targetUser, "admin_adjust", req.amount, 0, null, "Coins approved via Admin request");
     }
-    if (req.type === 'make_admin') {
-      await supabase.from("profiles").update({ is_admin: req.make_admin }).eq("id", req.target_id);
-    }
+    if (req.type === 'make_admin') await supabase.from("profiles").update({ is_admin: req.make_admin }).eq("id", req.target_id);
     if (req.type === 'delete_user') {
       const { error } = await supabase.from("profiles").update({ is_blocked: true, blocked_by: "super_admin" }).eq("id", req.target_id);
       if (error) return notify("User block failed: " + error.message, "error");
@@ -792,16 +739,13 @@ export default function Home() {
         if (error) return notify("Product edit approve failed: " + error.message, "error");
         setProducts(prev => prev.map(x => x.id === req.target_id ? { ...x, ...clean } : x));
         setHiddenProducts(prev => prev.map(x => x.id === req.target_id ? { ...x, ...clean } : x));
-      } else {
-        return notify("Edit data not found!", "error");
-      }
+      } else return notify("Edit data not found!", "error");
     }
     await supabase.from("approvals").update({ status: 'approved' }).eq("id", req.id);
     await logActivity("APPROVE REQUEST", req.requested_by, `${req.type} approved`);
     notify("Approved. Action completed!");
     loadAllUsers(); loadApprovals(); loadLoginHistory(); loadBanList(); loadActivityLog();
   };
-
   const rejectRequest = async (req) => {
     if (!isSuperAdmin) return notify("Only Super Admin can reject!", "error");
     await supabase.from("approvals").update({ status: 'rejected' }).eq("id", req.id);
@@ -809,7 +753,6 @@ export default function Home() {
     notify("Rejected. Request cancelled!", "error");
     loadApprovals(); loadActivityLog();
   };
-
   const toggleBlock = async (u) => {
     if (isSuperAdmin) {
       const willBlock = !u.is_blocked;
@@ -817,27 +760,20 @@ export default function Home() {
       await logActivity(willBlock ? "BLOCK USER" : "UNBLOCK USER", u.email, "Toggled by Super Admin");
       loadAllUsers(); loadActivityLog(); notify(willBlock ? "User Blocked" : "User Unblocked", "error");
     } else {
-      if (u.is_blocked) {
-        if (isBlockedBySuperAdmin(u)) return notify("This user was blocked by Super Admin. Please contact Super Admin!", "error");
-        await sendApprovalRequest('block', u);
-      } else {
-        await sendApprovalRequest('block', u);
-      }
+      await sendApprovalRequest('block', u);
     }
   };
-
   const addCoinsToUser = async (u, amt) => {
     if (isSuperAdmin) {
       const newCoins = (u.coins || 0) + amt;
       await supabase.from("profiles").update({ coins: newCoins }).eq("id", u.id);
       await logCoinHistory(u, "admin_adjust", amt, 0, null, `Super Admin adjusted coins by ${amt}`);
       if (user?.id === u.id) setCoins(newCoins);
-      loadAllUsers(); notify(`${amt} coins added`);
+      loadAllUsers(); loadAdminCoinHistory(); notify(`${amt} coins added`);
     } else {
       await sendApprovalRequest('coins', u, { amount: amt });
     }
   };
-
   const makeAdmin = async (targetEmail, makeAdminVal) => {
     if (targetEmail === ADMIN_EMAIL) return notify("Cannot change Super Admin's role!", "error");
     if (isSuperAdmin) {
@@ -851,7 +787,6 @@ export default function Home() {
       await sendApprovalRequest('make_admin', target, { make_admin: makeAdminVal });
     }
   };
-
   const deleteUserProfile = async (u) => {
     if (u.email === ADMIN_EMAIL) return notify("Cannot delete Super Admin!", "error");
     if (!confirm(`${u.email} - Do you want to Block / Inactive this user?`)) return;
@@ -865,16 +800,15 @@ export default function Home() {
       await sendApprovalRequest('delete_user', u);
     }
   };
-
   const handleAdminOpen = () => {
     if (!user) return notify("Please Login first!", "error");
     if (user.is_admin !== true && user.email !== ADMIN_EMAIL) return notify("Only Admin can open this!", "error");
     setIsAdmin(true); loadAllUsers(); loadApprovals(); loadHiddenProducts(); loadLoginHistory();
-    loadPerms(); checkAutoUnblock(); loadWallet(); loadBanList(); loadDashboardConfig(); loadActivityLog(); loadClicks();
+    loadPerms(); checkAutoUnblock(); loadWallet(); loadBanList(); loadDashboardConfig(); loadActivityLog(); loadClicks(); loadAdminCoinHistory();
     setShowAdmin(true);
   };
 
-      /* ---------- PRODUCTS ---------- */
+  /* ---------- PRODUCTS ---------- */
   const loadProducts = async () => {
     setLoading(true);
     try {
@@ -950,13 +884,11 @@ export default function Home() {
     return Object.values(map).sort((a, b) => b.count - a.count);
   };
 
-  // === LEVEL 1: Today's Clicks for Overview ===
   const todayClicksCount = clicks.filter(c => isInPeriod(c.created_at, "daily")).length;
   const totalUsersCount = allUsers.length;
   const totalProductsCount = products.length + hiddenProducts.length;
   const pendingApprovalsCount = approvals.length;
 
-  // === LEVEL 1: Admin Products Filtered + Sorted ===
   const getFilteredAdminProducts = (list) => {
     let out = [...list];
     if (adminProductSearch.trim()) {
@@ -971,7 +903,6 @@ export default function Home() {
     return out;
   };
 
-  // === LEVEL 1: Users Filtered + Sorted ===
   const getFilteredUsers = () => {
     let out = [...allUsers];
     if (userSearch.trim()) {
@@ -1085,7 +1016,6 @@ export default function Home() {
     loadActivityLog();
   };
 
-  /* ---------- COINS + CASHBACK - FIX: Redeem = Save + screenshot_url ---------- */
   const claimCoins = async () => {
     if (!user) return notify("Please Login first!", "error");
     const today = new Date().toISOString().slice(0, 10);
@@ -1105,7 +1035,6 @@ export default function Home() {
     if (coins < needCoins) return notify(`Not enough coins! You have ${coins}, need ${needCoins}`, "error");
     if (!orderIdInput.trim()) return notify("Please enter your Order ID first!", "error");
     const cashbackAmount = needCoins === 100 ? 5 : needCoins === 250 ? 12 : 25;
-    // FIX 1: screenshot_url is now saved in approvals table. Redeem button itself is the Save button.
     const { error } = await supabase.from("approvals").insert([{
       type: 'cashback',
       requested_by: user.email,
@@ -1304,7 +1233,7 @@ export default function Home() {
           {announcement && <div className="bz-announce">📢 {announcement}</div>}
         </header>
 
-        {/* ===== CATEGORY BAR ===== */}
+        {/* ===== CATEGORY BAR - 16 Categories, scrollable like Flipkart ===== */}
         <div className="bz-catbar">
           <div className="bz-catbar-inner">
             {CATEGORIES.map(c => (
@@ -1329,17 +1258,9 @@ export default function Home() {
             </div>
           </div>
 
-          {/* ===== FEATURES ===== */}
-          <div className="bz-features">
-            <div className="bz-feature"><span className="bz-feature-icon">🚚</span><div><b>Free Delivery</b><small>On orders above ₹499</small></div></div>
-            <div className="bz-feature"><span className="bz-feature-icon">↩️</span><div><b>Easy Return</b><small>7 Days Return Policy</small></div></div>
-            <div className="bz-feature"><span className="bz-feature-icon">🛡️</span><div><b>100% Safe</b><small>Secure Shopping</small></div></div>
-            <div className="bz-feature"><span className="bz-feature-icon">🪙</span><div><b>Earn Coins</b><small>Daily Claim + Cashback</small></div></div>
-          </div>
-
-          {/* ===== PRODUCT GRID ===== */}
+          {/* ===== PRODUCT GRID - Directly after Hero, like before ===== */}
           <div className="bz-section-head">
-            <div><h2>🔥 Top Deals For You</h2><div className="bz-count">{filtered.length} products found</div></div>
+            <div><h2>🔥 Top Deals For You</h2><div className="bz-count">{filtered.length} products found {cat !== "All" ? `in ${cat}` : ""}</div></div>
             <select className="bz-select" value={sort} onChange={e => setSort(e.target.value)}>
               <option value="popular">Sort: Popular</option>
               <option value="low">Price: Low to High</option>
@@ -1354,7 +1275,7 @@ export default function Home() {
               <p style={{ color: "#64748b", fontWeight: 700 }}>Loading deals...</p>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="bz-empty"><div>😔</div><h4>No products found</h4><p>Try a different search or category</p><button className="bz-primary" onClick={() => { setSearch(""); setCat("All"); }}>Show All Products</button></div>
+            <div className="bz-empty"><div>😔</div><h4>No products found in {cat}</h4><p>Try a different search or category</p><button className="bz-primary" onClick={() => { setSearch(""); setCat("All"); }}>Show All Products</button></div>
           ) : (
             <div className="bz-grid">
               {filtered.map(p => {
@@ -1368,6 +1289,7 @@ export default function Home() {
                       <img src={p.image} alt={p.title} style={{ width: "100%", height: 200, objectFit: "cover" }} loading="lazy" />
                     </div>
                     <div className="bz-card-body">
+                      <div style={{ fontSize: 11, color: "#7c3aed", fontWeight: 800 }}>{p.category}</div>
                       <div className="bz-card-title" onClick={() => openProduct(p)}>{p.title}</div>
                       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                         <span className="bz-rate">★ {p.rating || "4.5"}</span>
@@ -1384,6 +1306,14 @@ export default function Home() {
               })}
             </div>
           )}
+
+          {/* ===== FEATURES - NOW BELOW PRODUCTS, LIKE BEFORE / LIKE YOUR SCREENSHOT ===== */}
+          <div className="bz-features">
+            <div className="bz-feature"><span className="bz-feature-icon">🚚</span><div><b>Free Delivery</b><small>On orders above ₹499</small></div></div>
+            <div className="bz-feature"><span className="bz-feature-icon">↩️</span><div><b>Easy Return</b><small>7 Days Return Policy</small></div></div>
+            <div className="bz-feature"><span className="bz-feature-icon">🛡️</span><div><b>100% Safe</b><small>Secure Shopping</small></div></div>
+            <div className="bz-feature"><span className="bz-feature-icon">🪙</span><div><b>Earn Coins</b><small>Daily Claim + Cashback</small></div></div>
+          </div>
         </main>
 
         {/* ===== FOOTER ===== */}
@@ -1410,6 +1340,12 @@ export default function Home() {
               <button className="bz-flink" onClick={() => setPage("shipping")}>Shipping Policy</button>
               <button className="bz-flink" onClick={() => setPage("disclaimer")}>Affiliate Disclosure</button>
               <button className="bz-flink" onClick={() => setPage("disclaimer")}>Disclaimer</button>
+            </div>
+            <div><div className="bz-foot-title">TOP CATEGORIES</div>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Mobiles"); }}>📱 Mobiles</button>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Fashion"); }}>👗 Fashion</button>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Electronics"); }}>💻 Electronics</button>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Grocery"); }}>🛒 Grocery</button>
             </div>
             <div><div className="bz-foot-title">NEWSLETTER</div>
               <p style={{ fontSize: 12.5, color: "#94a3b8", lineHeight: 1.6 }}>Get best deals in your inbox daily.</p>
@@ -1440,6 +1376,10 @@ export default function Home() {
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowCart(true); }}>🛒 My Cart</button>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowWish(true); }}>❤️ My Wishlist</button>
               {user && <button className="bz-menu-link" onClick={() => { setMenuOpen(false); openDashboard(); }}>📊 My Dashboard</button>}
+              <div className="bz-drawer-title">Categories</div>
+              {CATEGORIES.slice(1, 9).map(c => (
+                <button key={c.name} className="bz-menu-link" onClick={() => { setMenuOpen(false); setPage(null); setCat(c.name); }}>{c.icon} {c.name}</button>
+              ))}
               <div className="bz-drawer-title">Help</div>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setPage("about"); }}>ℹ️ About Us</button>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setPage("contact"); }}>📞 Contact Us</button>
@@ -1535,6 +1475,7 @@ export default function Home() {
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
                   <span className="bz-rate">★ {selected.rating || "4.5"}</span>
                   <span className="bz-reviews">({getReviews(selected.id).toLocaleString("en-IN")} ratings)</span>
+                  <span style={{ fontSize: 12, background: "#eef2ff", color: "#4338ca", padding: "3px 8px", borderRadius: 999, fontWeight: 800 }}>{selected.category}</span>
                 </div>
                 <div className="bz-price" style={{ marginTop: 10 }}><b style={{ fontSize: 24 }}>₹{Number(selected.price).toLocaleString("en-IN")}</b>{selected.mrp && <s>₹{Number(selected.mrp).toLocaleString("en-IN")}</s>}</div>
                 <p style={{ fontSize: 13, color: "#64748b", marginTop: 10, lineHeight: 1.7 }}>Best price deal from verified partner. Click BUY NOW to buy from partner site. Delivery, return and refund will be handled by partner seller.</p>
@@ -1588,12 +1529,12 @@ export default function Home() {
               </div>
             </div>
           </div>
-        )} 
+        )}
 
         {/* ================= ADMIN MODAL ================= */}
         {showAdmin && (
           <div className="bz-modal" onClick={() => setShowAdmin(false)}>
-            <div className="bz-modal-card" style={{ maxWidth: 720 }} onClick={e => e.stopPropagation()}>
+            <div className="bz-modal-card" style={{ maxWidth: 760 }} onClick={e => e.stopPropagation()}>
               <div className="bz-drawer-head">
                 <h3>Admin Panel - {user?.email} {isSuperAdmin ? "👑" : adminRole === "full_admin" ? "🎯" : "🔒"}</h3>
                 <button className="bz-close" onClick={() => setShowAdmin(false)}>✕</button>
@@ -1607,8 +1548,7 @@ export default function Home() {
                 ) : (
                   <>
                     <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-                      {/* === LEVEL 1: Overview Tab is now first === */}
-                      <button onClick={() => { setAdminTab("overview"); loadAllUsers(); loadApprovals(); loadClicks(); loadActivityLog(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "overview" ? "#7c3aed" : "#f1f5f9", color: adminTab === "overview" ? "#fff" : "#333", fontWeight: 800, fontSize: 12, textTransform: "uppercase" }}>Overview</button>
+                      <button onClick={() => { setAdminTab("overview"); loadAllUsers(); loadApprovals(); loadClicks(); loadActivityLog(); loadAdminCoinHistory(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "overview" ? "#7c3aed" : "#f1f5f9", color: adminTab === "overview" ? "#fff" : "#333", fontWeight: 800, fontSize: 12, textTransform: "uppercase" }}>Overview</button>
                       {["products", "users", "sliders", "clicks", "logins"].filter(t => canSee(t)).map(t => (
                         <button key={t} onClick={() => { setAdminTab(t); if (t === "users") loadAllUsers(); if (t === "clicks") loadClicks(); if (t === "logins") { loadAllUsers(); loadLoginHistory(); } }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === t ? "#7c3aed" : "#f1f5f9", color: adminTab === t ? "#fff" : "#333", fontWeight: 800, fontSize: 12, textTransform: "uppercase" }}>{t === "logins" ? "Logins" : t}</button>
                       ))}
@@ -1617,14 +1557,15 @@ export default function Home() {
                           Approvals {approvals.length > 0 ? `(${approvals.length})` : ""}
                         </button>
                       )}
-                      {/* === LEVEL 1: Activity Log Tab === */}
+                      <button onClick={() => { setAdminTab("charts"); loadClicks(); loadAdminCoinHistory(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "charts" ? "#16a34a" : "#f1f5f9", color: adminTab === "charts" ? "#fff" : "#333", fontWeight: 800, fontSize: 12, textTransform: "uppercase" }}>Charts</button>
+                      <button onClick={() => { setAdminTab("coins"); loadAdminCoinHistory(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "coins" ? "#f59e0b" : "#f1f5f9", color: adminTab === "coins" ? "#fff" : "#333", fontWeight: 800, fontSize: 12, textTransform: "uppercase" }}>Coin History</button>
                       <button onClick={() => { setAdminTab("activity"); loadActivityLog(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "activity" ? "#0ea5e9" : "#f1f5f9", color: adminTab === "activity" ? "#fff" : "#333", fontWeight: 800, fontSize: 12, textTransform: "uppercase" }}>Activity Log</button>
                       {isSuperAdmin && (
                         <button onClick={() => { setAdminTab("settings"); loadBanList(); loadAllUsers(); }} style={{ flex: 1, minWidth: 80, padding: "9px", borderRadius: 9, background: adminTab === "settings" ? "#111827" : "#f1f5f9", color: adminTab === "settings" ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>SETTINGS</button>
                       )}
                     </div>
 
-                    {/* === LEVEL 1: OVERVIEW TAB - 4 Boxes === */}
+                    {/* === OVERVIEW - 4 Boxes === */}
                     {adminTab === "overview" && (
                       <div>
                         <h4 style={{ fontSize: 15, fontWeight: 800, marginBottom: 12 }}>Overview - Everything at a Glance</h4>
@@ -1650,14 +1591,32 @@ export default function Home() {
                             <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>{pendingApprovalsCount > 0 ? "Action needed →" : "All clear"}</div>
                           </div>
                         </div>
+                        {/* === LEVEL 2: Export Buttons on Overview === */}
                         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, marginBottom: 12 }}>
-                          <b style={{ fontSize: 13 }}>Quick Actions</b>
+                          <b style={{ fontSize: 13 }}>Export Data (Excel / CSV)</b>
                           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => setAdminTab("products")}>+ Add Product</button>
-                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => setAdminTab("activity")}>View Activity Log</button>
-                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => { loadAllUsers(); loadApprovals(); loadClicks(); loadActivityLog(); notify("Overview refreshed"); }}>Refresh All</button>
+                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12, background: "#fff" }} onClick={exportUsersCSV}>📥 Export Users</button>
+                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12, background: "#fff" }} onClick={exportClicksCSV}>📥 Export Clicks</button>
+                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12, background: "#fff" }} onClick={exportCoinsCSV}>📥 Export Coin History</button>
+                            <button className="bz-ghost" style={{ padding: "8px 12px", fontSize: 12 }} onClick={() => { loadAllUsers(); loadApprovals(); loadClicks(); loadActivityLog(); loadAdminCoinHistory(); notify("Overview refreshed"); }}>Refresh All</button>
                           </div>
                         </div>
+                        {/* === LEVEL 2: Top Products Mini Chart on Overview === */}
+                        <h4 style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>🔥 Top 5 Products (By Clicks)</h4>
+                        {getTopProductsChart().length === 0 ? <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No clicks yet. Jab user BUY NOW dabayega, yaha chart banega.</p> : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
+                            {getTopProductsChart().map((p, i) => {
+                              const max = getTopProductsChart()[0]?.count || 1;
+                              const pct = Math.round((p.count / max) * 100);
+                              return (
+                                <div key={p.title} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 10px" }}>
+                                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}><span>#{i + 1} {p.title}</span><span style={{ color: "#7c3aed" }}>{p.count} clicks</span></div>
+                                  <div style={{ background: "#f1f5f9", height: 8, borderRadius: 999, overflow: "hidden", marginTop: 6 }}><div style={{ width: `${pct}%`, height: "100%", background: i === 0 ? "linear-gradient(90deg,#f59e0b,#ea580c)" : "linear-gradient(90deg,#6366f1,#a855f7)", transition: "width .4s" }} /></div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                         <h4 style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>Recent Activity (Last 5)</h4>
                         {activityLog.slice(0, 5).map((a, i) => (
                           <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "8px 10px", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, fontSize: 12, marginBottom: 6 }}>
@@ -1669,7 +1628,78 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* === LEVEL 1: ACTIVITY LOG TAB === */}
+                    {/* === LEVEL 2: CHARTS TAB === */}
+                    {adminTab === "charts" && (
+                      <div>
+                        <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
+                          <button onClick={() => setChartFilter("daily")} style={{ flex: 1, padding: "9px", borderRadius: 9, background: chartFilter === "daily" ? "#16a34a" : "#f1f5f9", color: chartFilter === "daily" ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>Last 7 Days</button>
+                          <button onClick={() => setChartFilter("weekly")} style={{ flex: 1, padding: "9px", borderRadius: 9, background: chartFilter === "weekly" ? "#16a34a" : "#f1f5f9", color: chartFilter === "weekly" ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>Last 14 Days</button>
+                          <button onClick={() => setChartFilter("monthly")} style={{ flex: 1, padding: "9px", borderRadius: 9, background: chartFilter === "monthly" ? "#16a34a" : "#f1f5f9", color: chartFilter === "monthly" ? "#fff" : "#333", fontWeight: 800, fontSize: 12 }}>Last 30 Days</button>
+                        </div>
+                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>📊 Daily / Weekly Clicks Graph</h4>
+                        <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 16 }}>
+                          {getDailyClicksChart(chartFilter === "daily" ? 7 : chartFilter === "weekly" ? 14 : 30).map(d => {
+                            const max = Math.max(1, ...getDailyClicksChart(chartFilter === "daily" ? 7 : chartFilter === "weekly" ? 14 : 30).map(x => x.count));
+                            return (
+                              <div key={d.label} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                                <span style={{ width: 60, fontSize: 11, fontWeight: 700, color: "#64748b" }}>{d.label}</span>
+                                <div style={{ flex: 1, background: "#f1f5f9", height: 18, borderRadius: 999, overflow: "hidden" }}>
+                                  <div style={{ width: `${Math.max(d.count > 0 ? 8 : 0, (d.count / max) * 100)}%`, height: "100%", background: "linear-gradient(90deg,#16a34a,#059669)", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 6, fontSize: 10, color: "#fff", fontWeight: 800 }}>{d.count > 0 ? d.count : ""}</div>
+                                </div>
+                                <span style={{ width: 30, fontSize: 11, fontWeight: 800, textAlign: "right" }}>{d.count}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>🏆 Top 5 Products Chart</h4>
+                        <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14 }}>
+                          {getTopProductsChart().length === 0 ? <p style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: 16 }}>No clicks yet.</p> : getTopProductsChart().map((p, i) => {
+                            const max = getTopProductsChart()[0]?.count || 1;
+                            return (
+                              <div key={p.title} style={{ marginBottom: 12 }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}><span>#{i + 1} {p.title}</span><span style={{ color: "#7c3aed" }}>{p.count} clicks</span></div>
+                                <div style={{ background: "#f1f5f9", height: 14, borderRadius: 999, overflow: "hidden", marginTop: 4 }}><div style={{ width: `${(p.count / max) * 100}%`, height: "100%", background: i === 0 ? "linear-gradient(90deg,#f59e0b,#ea580c)" : i === 1 ? "linear-gradient(90deg,#6366f1,#a855f7)" : "linear-gradient(90deg,#0ea5e9,#6366f1)" }} /></div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                          <button className="bz-ghost" style={{ flex: 1, fontSize: 12 }} onClick={exportClicksCSV}>📥 Export Clicks CSV</button>
+                          <button className="bz-ghost" style={{ flex: 1, fontSize: 12 }} onClick={loadClicks}>Refresh Charts</button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* === LEVEL 2: COIN HISTORY TAB (Admin) === */}
+                    {adminTab === "coins" && (
+                      <div>
+                        <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                          <input className="bz-input" style={{ flex: 1, minWidth: 160 }} value={coinHistorySearch} onChange={e => setCoinHistorySearch(e.target.value)} placeholder="Search by email / type / order id..." />
+                          <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12 }} onClick={loadAdminCoinHistory}>Refresh</button>
+                          <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12, background: "#dcfce7", color: "#16a34a" }} onClick={exportCoinsCSV}>📥 Export</button>
+                        </div>
+                        <p style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>Kis user ne kab claim / redeem / admin adjust kiya — sab kuch. Total: {adminCoinHistory.filter(h => !coinHistorySearch.trim() || `${h.email} ${h.type} ${h.order_id} ${h.note}`.toLowerCase().includes(coinHistorySearch.toLowerCase())).length} records</p>
+                        <div style={{ maxHeight: 380, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+                          {adminCoinHistory.filter(h => !coinHistorySearch.trim() || `${h.email} ${h.type} ${h.order_id} ${h.note}`.toLowerCase().includes(coinHistorySearch.toLowerCase())).map(h => (
+                            <div key={h.id} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, background: "#fff", display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                              <div style={{ flex: 1, minWidth: 160 }}>
+                                <b style={{ fontSize: 13 }}>{h.email}</b>
+                                <div style={{ fontSize: 12, color: "#334155", marginTop: 2, textTransform: "capitalize" }}>{(h.type || "").replace(/_/g, " ")} {h.order_id ? `• Order: ${h.order_id}` : ""}</div>
+                                {h.note && <div style={{ fontSize: 12, color: "#64748b", marginTop: 2, lineHeight: 1.5 }}>{h.note}</div>}
+                                <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : "-"}</div>
+                              </div>
+                              <div style={{ textAlign: "right" }}>
+                                <div style={{ fontWeight: 900, fontSize: 14, color: (h.coins_change || 0) >= 0 ? "#16a34a" : "#dc2626" }}>{(h.coins_change || 0) >= 0 ? "+" : ""}{h.coins_change} Coins</div>
+                                {h.amount > 0 && <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 800 }}>₹{h.amount}</div>}
+                              </div>
+                            </div>
+                          ))}
+                          {adminCoinHistory.length === 0 && <p style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: 20 }}>No coin history yet. User jab claim / redeem karega, yaha dikhega.</p>}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* === ACTIVITY LOG TAB === */}
                     {adminTab === "activity" && (
                       <div>
                         <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
@@ -1693,15 +1723,15 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* === SUPER ADMIN COIN CONTROL BANNER === */}
                     {isSuperAdmin && adminTab === "users" && (
                       <div style={{ background: "linear-gradient(135deg,#fef3c7,#fde68a)", border: "1px solid #fcd34d", borderRadius: 12, padding: 12, marginBottom: 12 }}>
                         <b style={{ fontSize: 13, color: "#92400e" }}>Super Admin Coin Control</b>
                         <p style={{ fontSize: 12, color: "#78350f", marginTop: 3 }}>Click Manage Coins on any user to Add / Remove / Set / Reset coins with reason. Every change is saved in Coin History.</p>
+                        <button className="bz-ghost" style={{ marginTop: 8, padding: "8px 12px", fontSize: 12, background: "#fff" }} onClick={exportUsersCSV}>📥 Export Users CSV</button>
                       </div>
                     )}
 
-                    {/* === PRODUCTS TAB - LEVEL 1: Search + Sort + Bulk === */}
+                    {/* === PRODUCTS TAB - 16 Categories + Search + Sort + Bulk === */}
                     {adminTab === "products" && canSee("products") && (
                       <div>
                         <h4 style={{ fontSize: 15, fontWeight: 800, marginBottom: 12 }}>Add New Product</h4>
@@ -1710,8 +1740,8 @@ export default function Home() {
                           <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
                             <input className="bz-input" style={{ flex: 1, minWidth: 110 }} value={newProd.price} onChange={e => setNewProd({ ...newProd, price: e.target.value })} placeholder="Price Rs." type="number" />
                             <input className="bz-input" style={{ flex: 1, minWidth: 110 }} value={newProd.mrp} onChange={e => setNewProd({ ...newProd, mrp: e.target.value })} placeholder="MRP Rs." type="number" />
-                            <select className="bz-select" value={newProd.category} onChange={e => setNewProd({ ...newProd, category: e.target.value })}>
-                              <option>Mobiles</option><option>Fashion</option><option>Electronics</option><option>Home</option><option>Beauty</option>
+                            <select className="bz-select" value={newProd.category} onChange={e => setNewProd({ ...newProd, category: e.target.value })} style={{ flex: 1, minWidth: 140 }}>
+                              {ALL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                             </select>
                           </div>
                           <input className="bz-input" value={newProd.image} onChange={e => setNewProd({ ...newProd, image: e.target.value })} placeholder="Image URL" />
@@ -1719,7 +1749,6 @@ export default function Home() {
                           <button className="bz-primary" onClick={addProduct}>+ ADD PRODUCT</button>
                         </div>
 
-                        {/* === LEVEL 1: Search + Sort in Products === */}
                         <div style={{ display: "flex", gap: 8, margin: "20px 0 10px", flexWrap: "wrap" }}>
                           <input className="bz-input" style={{ flex: 1, minWidth: 160 }} value={adminProductSearch} onChange={e => setAdminProductSearch(e.target.value)} placeholder="Search products by title / category..." />
                           <select className="bz-select" value={adminProductSort} onChange={e => setAdminProductSort(e.target.value)}>
@@ -1731,7 +1760,6 @@ export default function Home() {
                           </select>
                         </div>
 
-                        {/* === LEVEL 1: Bulk Action Bar === */}
                         {selectedProducts.length > 0 && (
                           <div style={{ background: "linear-gradient(135deg,#eef2ff,#f5f3ff)", border: "1px solid #c7d2fe", borderRadius: 12, padding: 12, marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                             <b style={{ fontSize: 13, color: "#4338ca" }}>{selectedProducts.length} Selected</b>
@@ -1756,7 +1784,7 @@ export default function Home() {
                             <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between", padding: "10px 12px", borderBottom: "1px solid #f1f5f9", flexWrap: "wrap", background: selectedProducts.includes(p.id) ? "#eef2ff" : "#fff" }}>
                               <input type="checkbox" checked={selectedProducts.includes(p.id)} onChange={() => toggleSelectProduct(p.id)} style={{ width: 18, height: 18, cursor: "pointer" }} />
                               <img src={p.image} alt={p.title} style={{ width: 38, height: 38, objectFit: "cover", borderRadius: 8 }} />
-                              <span style={{ fontSize: 13, fontWeight: 700, flex: 1, minWidth: 100 }}>{p.title} — <b>₹{p.price}</b></span>
+                              <span style={{ fontSize: 13, fontWeight: 700, flex: 1, minWidth: 100 }}>{p.title} — <b>₹{p.price}</b> <span style={{ fontSize: 11, color: "#7c3aed", background: "#eef2ff", padding: "2px 6px", borderRadius: 999 }}>{p.category}</span></span>
                               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                 <button onClick={() => openEditProduct(p)} style={{ background: "#e0e7ff", color: "#4338ca", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12 }}>Edit</button>
                                 {showHiddenTab ? (
@@ -1773,7 +1801,7 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* === USERS TAB - WITH BLOCK FIX + COIN CONTROL + DASHBOARD CONTROL + LEVEL 1 SORT === */}
+                    {/* === USERS TAB === */}
                     {adminTab === "users" && canSee("users") && (
                       <div>
                         <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
@@ -1785,6 +1813,7 @@ export default function Home() {
                             <option value="coins-low">Coins: Low to High</option>
                             <option value="name">Email: A to Z</option>
                           </select>
+                          <button className="bz-ghost" style={{ padding: "9px 12px", fontSize: 12 }} onClick={exportUsersCSV}>📥 Export</button>
                         </div>
                         {getFilteredUsers().map(u => (
                           <div key={u.id} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, marginBottom: 8 }}>
@@ -1958,11 +1987,14 @@ export default function Home() {
                             ))}
                           </div>
                         )}
-                        <button className="bz-ghost" style={{ width: "100%", marginTop: 12 }} onClick={loadClicks}>Refresh</button>
+                        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                          <button className="bz-ghost" style={{ flex: 1, fontSize: 12 }} onClick={exportClicksCSV}>📥 Export Clicks</button>
+                          <button className="bz-ghost" style={{ flex: 1, fontSize: 12 }} onClick={loadClicks}>Refresh</button>
+                        </div>
                       </div>
                     )}
 
-                    {/* === APPROVALS TAB - FIX 2: View Screenshot Button === */}
+                    {/* === APPROVALS TAB - View Screenshot === */}
                     {adminTab === "approvals" && canSee("approvals") && (
                       <div>
                         {approvals.length === 0 ? (
@@ -1979,7 +2011,6 @@ export default function Home() {
                               {req.type === 'coins' && <span> • Coins: <b>+{req.amount}</b></span>}
                               {req.type === 'make_admin' && <span> • Make Admin: <b>{req.make_admin ? "YES" : "NO"}</b></span>}
                             </div>
-                            {/* FIX 2: Admin can now see screenshot directly */}
                             {req.type === 'cashback' && req.screenshot_url && (
                               <div style={{ marginTop: 8 }}>
                                 <a href={req.screenshot_url} target="_blank" rel="noopener noreferrer" style={{ background: "#e0e7ff", color: "#4338ca", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12, display: "inline-block" }}>
@@ -2235,7 +2266,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* ================= EDIT PRODUCT MODAL ================= */}
+        {/* ================= EDIT PRODUCT MODAL - 16 Categories ================= */}
         {editingProduct && (
           <div className="bz-modal" onClick={() => setEditingProduct(null)}>
             <div className="bz-modal-card" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
@@ -2255,7 +2286,7 @@ export default function Home() {
                     <input className="bz-input" value={editProd.mrp} onChange={e => setEditProd({ ...editProd, mrp: e.target.value })} placeholder="MRP Rs." type="number" />
                   </div>
                   <select className="bz-select" value={editProd.category} onChange={e => setEditProd({ ...editProd, category: e.target.value })}>
-                    <option>Mobiles</option><option>Fashion</option><option>Electronics</option><option>Home</option><option>Beauty</option>
+                    {ALL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <input className="bz-input" value={editProd.image} onChange={e => setEditProd({ ...editProd, image: e.target.value })} placeholder="Image URL" />
                   <input className="bz-input" value={editProd.affiliate_url} onChange={e => setEditProd({ ...editProd, affiliate_url: e.target.value })} placeholder="Affiliate link" />
@@ -2297,7 +2328,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* ================= COIN SHOP MODAL - 100 Coin = Rs.5 + ImgBazar + Screenshot Fix ================= */}
+        {/* ================= COIN SHOP MODAL - ImgBazar + Screenshot Fix ================= */}
         {showCoinShop && (
           <div className="bz-modal" onClick={() => setShowCoinShop(false)}>
             <div className="bz-modal-card" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
