@@ -1259,7 +1259,39 @@ const loadAdminCoinHistory = async () => {
               </button>
             ))}
           </div>
+                </div>
+
+        {/* ===== BAZARU COINS SECTION - START ===== */}
+        <div style={{ padding: "12px 18px 0", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fff", borderRadius: 12, padding: "10px 14px", border: "1px solid #e8ecf3" }}>
+            <div style={{ fontSize: 16, fontWeight: "bold" }}>
+              🪙 {coins} Coins = ₹{Math.floor(coins * 0.05)}
+            </div>
+            <button
+              onClick={() => setShowRules(true)}
+              style={{
+                border: "1px solid #ddd",
+                background: "#fff",
+                borderRadius: 20,
+                padding: "6px 12px",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              📜 Rules
+            </button>
+          </div>
+
+          <SpinWheel
+            alreadySpun={false}
+            onWin={(reward) => setCoins((prev) => prev + reward)}
+          />
+
+          <ReferralBox userEmail={user?.email || "user@bazaru.in"} />
         </div>
+
+        <RuleBook open={showRules} onClose={() => setShowRules(false)} />
+        {/* ===== BAZARU COINS SECTION - END ===== */}
 
         <main className="bz-main">
           {/* ===== HERO SLIDER ===== */}
