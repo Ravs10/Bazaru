@@ -1,6 +1,10 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { createClient } from "@supabase/supabase-js";
+import RuleBook from "../lib/coins/RuleBook";
+import ReferralBox from "../lib/coins/ReferralBox";
+import SpinWheel from "../lib/coins/SpinWheel";
+import { COIN_CONFIG } from "../lib/coins/coinConfig";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
