@@ -1864,7 +1864,7 @@ const loadAdminCoinHistory = async () => {
                                 <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11, background: "#fef3c7", borderColor: "#fcd34d", color: "#92400e" }} onClick={() => { setCoinAdjustTarget(u); setCoinAdjustAmount(""); setCoinAdjustReason(""); setCoinAdjustMode("add"); }}>Manage Coins</button>
                               )}
                               <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11, background: u.dashboard_enabled === false ? "#fee2e2" : "#dcfce7", color: u.dashboard_enabled === false ? "#dc2626" : "#16a34a" }} onClick={() => toggleUserDashboard(u, u.dashboard_enabled === false)}>{u.dashboard_enabled === false ? "Enable Dashboard" : "Disable Dashboard"}</button>
-                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={async () => { await loadCoinHistory(u.id); await loadCashbackHistory(u.id); notify(`Coin history loaded for ${u.email}`); }}>View Coin History</button>
+                              <button className="bz-ghost" style={{ padding: "6px 10px", fontSize: 11 }} onClick={() => { setCoinHistorySearch(u.email); setAdminTab("coins"); loadAdminCoinHistory(); }}>View Coin History</button>
                             </div>
                           </div>
                         ))}
