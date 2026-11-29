@@ -362,12 +362,23 @@ export default function Home() {
     }
     return out;
   };
-  const loadAdminCoinHistory = async () => {
-    try {
-      const { data } = await supabase.from("coin_history").select("*").order("created_at", { ascending: false }).limit(200);
-      if (data) setAdminCoinHistory(data);
-    } catch (e) {}
-  };
+const loadAdminCoinHistory = async () => {
+  try {
+    const { data, error } = await supabase.from("coin_history").select("*").order("created_at", { ascending: false }).limit(200);
+    if (error) {
+      console.log("COIN HISTORY ERROR:", error.message);
+      notify("Coin History Error: " + error.message, "error");
+      setAdminCoinHistory([]);
+      return;
+    }
+    console.log("COIN HISTORY LOADED:", data?.length, data);
+    setAdminCoinHistory(data || []);
+  } catch (e) {
+    console.log("COIN HISTORY CATCH:", e?.message);
+    notify("Coin History Failed: " + (e?.message || "Unknown"), "error");
+  }
+};
+  
   const logActivity = async (action, target, details) => {
     const entry = { admin_email: user?.email || "Unknown", action, target: target || "", details: details || "", created_at: new Date().toISOString() };
     setActivityLog(prev => [entry, ...prev].slice(0, 200));
