@@ -292,6 +292,7 @@ export default function Home() {
   const [newSlide, setNewSlide] = useState({ title: "", sub: "", cta: "Shop Now", emoji: "🛍️", bg: "linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#ec4899 100%)" });
   const [slides, setSlides] = useState(SLIDES);
   const [coins, setCoins] = useState(0);
+  const [showRules, setShowRules] = useState(false);
   const [clickCount, setClickCount] = useState(0);
   const [clicks, setClicks] = useState([]);
   const [clickFilter, setClickFilter] = useState("daily");
