@@ -6,6 +6,8 @@ import ReferralBox from "../lib/coins/ReferralBox";
 import SpinWheel from "../lib/coins/SpinWheel";
 import { COIN_CONFIG } from "../lib/coins/coinConfig";
 
+const [showRules, setShowRules] = useState(false);
+const [userCoins, setUserCoins] = useState(0);
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
