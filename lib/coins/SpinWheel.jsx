@@ -1,129 +1,163 @@
-// BAZARU SPIN WHEEL
-// lib/coins/SpinWheel.jsx
-// Daily Spin - Once per day
-// Props: onWin (function) - Called with reward coins when spin completes
-// Props: alreadySpun (true/false) - If true, button is disabled
-
 "use client";
+import { useState, useRef, useEffect } from "react";
 
-import { useState } from "react";
-import { getSpinReward } from "./coinLogic";
+const SEGMENTS = [
+  { label: "0", coins: 0, color: "#e2e8f0", text: "#64748b" },
+  { label: "5", coins: 5, color: "#fde047", text: "#854d0e" },
+  { label: "10", coins: 10, color: "#86efac", text: "#14532d" },
+  { label: "20", coins: 20, color: "#93c5fd", text: "#1e3a8a" },
+  { label: "50", coins: 50, color: "#c4b5fd", text: "#4c1d95" },
+  { label: "100", coins: 100, color: "#f9a8d4", text: "#831843" },
+  { label: "30", coins: 30, color: "#fdba74", text: "#7c2d12" },
+  { label: "200", coins: 200, color: "#fca5a5", text: "#7f1d1d" },
+];
 
-export default function SpinWheel({ onWin, alreadySpun = false }) {
+export default function SpinWheel({ alreadySpun, onWin }) {
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState(null);
   const [rotation, setRotation] = useState(0);
+  const [winCoins, setWinCoins] = useState(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const audioRef = useRef(null);
+
+  // Sound - Tick
+  const playTick = () => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = 800; osc.type = "square";
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+      osc.start(); osc.stop(ctx.currentTime + 0.06);
+    } catch(e) {}
+  };
+
+  // Sound - Win
+  const playWin = () => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [523, 659, 784, 1046].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = f; osc.type = "sine";
+        const t = ctx.currentTime + i * 0.12;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+        osc.start(t); osc.stop(t + 0.45);
+      });
+    } catch(e) {}
+  };
 
   const handleSpin = () => {
     if (spinning || alreadySpun) return;
-
     setSpinning(true);
-    setResult(null);
+    setWinCoins(null);
+    setShowConfetti(false);
 
-    // Calculate reward first
-    const reward = getSpinReward();
+    // Random segment choose karo
+    const winIndex = Math.floor(Math.random() * SEGMENTS.length);
+    const segAngle = 360 / SEGMENTS.length;
+    // Sui upar hai (0 deg). Us segment ko sui pe lane ke liye rotation calculate karo
+    const targetAngle = 360 * 5 + (360 - winIndex * segAngle - segAngle / 2);
+    setRotation(targetAngle);
 
-    // Random rotation for animation - 5 full spins + random
-    const newRotation = rotation + 1800 + Math.floor(Math.random() * 360);
-    setRotation(newRotation);
+    // Tick sound interval
+    let ticks = 0;
+    const tickInterval = setInterval(() => {
+      playTick();
+      ticks++;
+      if (ticks > 25) clearInterval(tickInterval);
+    }, 120);
 
-    // Show result after animation
     setTimeout(() => {
-      setResult(reward);
       setSpinning(false);
-      if (onWin) onWin(reward);
-    }, 2000);
+      const won = SEGMENTS[winIndex].coins;
+      setWinCoins(won);
+      if (won > 0) {
+        playWin();
+        setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 3000);
+      }
+      if (onWin) onWin(won);
+    }, 4200);
   };
 
   return (
-    <div
-      style={{
-        background: "linear-gradient(135deg, #FFF3C4, #FFE0B2)",
-        border: "1px solid #FFD88A",
-        borderRadius: 16,
-        padding: 16,
-        textAlign: "center",
-      }}
-    >
-      <h3 style={{ margin: 0, fontSize: 17 }}>🎡 Daily Spin</h3>
-      <p style={{ fontSize: 13, color: "#666", margin: "6px 0 14px" }}>
-        Spin once daily. Win 0, 1, 2 or 5 Coins.
-      </p>
+    <div style={{ background: "linear-gradient(135deg,#1e1b4b,#6d28d9,#db2777)", borderRadius: 18, padding: 18, textAlign: "center", color: "#fff", position: "relative", overflow: "hidden", boxShadow: "0 14px 36px rgba(124,58,237,.4)" }}>
+      <style>{`
+        @keyframes bzCoinPop { 0%{transform:scale(.5) translateY(20px);opacity:0} 60%{transform:scale(1.15) translateY(-8px);opacity:1} 100%{transform:scale(1) translateY(0);opacity:1} }
+        @keyframes bzConfetti { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(180px) rotate(720deg);opacity:0} }
+        @keyframes bzGlow { 0%,100%{box-shadow:0 0 0 0 rgba(253,224,71,.7)} 50%{box-shadow:0 0 0 10px rgba(253,224,71,0)} }
+      `}</style>
 
-      {/* Wheel */}
-      <div
-        style={{
-          width: 140,
-          height: 140,
-          margin: "0 auto 14px",
-          borderRadius: "50%",
-          background: "conic-gradient(#FFB300 0 25%, #fff 0 50%, #FF7043 0 75%, #81C784 0 100%)",
-          border: "4px solid #fff",
-          boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+      <div style={{ fontSize: 17, fontWeight: 900 }}>🎡 DAILY SPIN & WIN</div>
+      <div style={{ fontSize: 12, opacity: .85, marginTop: 2 }}>Sui jis number pe rukegi, wahi coins milenge!</div>
+
+      {/* WHEEL AREA */}
+      <div style={{ position: "relative", width: 230, height: 230, margin: "16px auto 10px" }}>
+        {/* SUI / NEEDLE */}
+        <div style={{ position: "absolute", top: -8, left: "50%", transform: "translateX(-50%)", zIndex: 5, fontSize: 34, filter: "drop-shadow(0 4px 6px rgba(0,0,0,.4))" }}>👇</div>
+
+        {/* WHEEL */}
+        <div style={{
+          width: "100%", height: "100%", borderRadius: "50%", border: "6px solid #fde047",
+          background: `conic-gradient(${SEGMENTS.map((s, i) => `${s.color} ${i * 45}deg ${(i + 1) * 45}deg`).join(",")})`,
           transform: `rotate(${rotation}deg)`,
-          transition: spinning ? "transform 2s ease-out" : "none",
-          position: "relative",
-        }}
-      >
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            background: "#fff",
-            borderRadius: "50%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 22,
-            fontWeight: "bold",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-          }}
-        >
-          🪙
+          transition: spinning ? "transform 4.2s cubic-bezier(0.12, 0.8, 0.08, 1)" : "none",
+          position: "relative", boxShadow: "0 0 0 6px #fff, 0 14px 30px rgba(0,0,0,.4)",
+          display: "flex", alignItems: "center", justifyContent: "center"
+        }}>
+          {/* Numbers */}
+          {SEGMENTS.map((s, i) => {
+            const ang = i * 45 + 22.5;
+            return (
+              <div key={i} style={{ position: "absolute", transform: `rotate(${ang}deg) translateY(-88px)`, fontWeight: 900, fontSize: 15, color: s.text, textShadow: "0 1px 0 #fff" }}>
+                {s.coins === 0 ? "😢 0" : `🪙 ${s.coins}`}
+              </div>
+            );
+          })}
+          {/* Center */}
+          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, boxShadow: "0 6px 16px rgba(0,0,0,.3)", zIndex: 2 }}>🎯</div>
         </div>
+
+        {/* CONFETTI */}
+        {showConfetti && (
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 10 }}>
+            {["🎉","🪙","✨","💰","🎊","⭐"].map((e, i) => (
+              <span key={i} style={{ position: "absolute", left: `${10 + i * 15}%`, top: 0, fontSize: 22, animation: `bzConfetti ${1 + i * 0.2}s ease-in forwards` }}>{e}</span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Result */}
-      {result !== null && (
-        <div
-          style={{
-            background: result > 0 ? "#E8F5E9" : "#F5F5F5",
-            borderRadius: 10,
-            padding: 10,
-            marginBottom: 12,
-            fontSize: 15,
-            fontWeight: "bold",
-          }}
-        >
-          {result > 0 ? `🎉 You Won +${result} Coins!` : `😅 Better Luck Tomorrow!`}
+      {/* WIN POPUP */}
+      {winCoins !== null && (
+        <div style={{ animation: "bzCoinPop .5s ease both", background: winCoins > 0 ? "#22c55e" : "#64748b", padding: "10px 16px", borderRadius: 12, fontWeight: 900, fontSize: 17, marginBottom: 10 }}>
+          {winCoins > 0 ? `🎉 YOU WON +${winCoins} COINS! 🪙` : `😢 Better Luck Tomorrow! 0 Coins`}
         </div>
       )}
 
-      {/* Button */}
+      {/* SPIN BUTTON */}
       <button
         onClick={handleSpin}
         disabled={spinning || alreadySpun}
+        onMouseEnter={(e) => { if(!spinning && !alreadySpun) e.target.style.transform = "scale(1.06)"; }}
+        onMouseLeave={(e) => { e.target.style.transform = "scale(1)"; }}
         style={{
-          width: "100%",
-          padding: 12,
-          border: "none",
-          borderRadius: 10,
-          background: spinning || alreadySpun ? "#ccc" : "#000",
-          color: "#fff",
-          fontSize: 15,
-          fontWeight: "bold",
-          cursor: spinning || alreadySpun ? "not-allowed" : "pointer",
+          background: alreadySpun ? "#94a3b8" : "linear-gradient(135deg,#fde047,#f97316)",
+          color: alreadySpun ? "#fff" : "#7c2d12",
+          border: "none", padding: "13px 34px", borderRadius: 999, fontWeight: 900, fontSize: 16,
+          cursor: alreadySpun || spinning ? "not-allowed" : "pointer",
+          animation: !alreadySpun && !spinning ? "bzGlow 1.8s infinite" : "none",
+          transition: ".2s",
         }}
       >
-        {alreadySpun ? "Already Spun Today ✓" : spinning ? "Spinning..." : "SPIN NOW"}
+        {alreadySpun ? "✅ Already Spun Today" : spinning ? "🌀 Spinning..." : "🎡 SPIN NOW"}
       </button>
-
-      <p style={{ fontSize: 11, color: "#999", margin: "8px 0 0" }}>
-        Max reward is 5 Coins. No jackpot.
-      </p>
+      <div style={{ fontSize: 11, marginTop: 8, opacity: .8 }}>Daily 1 Free Spin • Kal fir try karo</div>
     </div>
   );
 }
