@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState } from "react";
 
 const SEGMENTS = [
   { label: "0", coins: 0, color: "#e2e8f0", text: "#64748b" },
@@ -63,22 +63,10 @@ export default function SpinWheel({ alreadySpun, onWin }) {
     setWinCoins(null);
     setShowConfetti(false);
 
-    let winIndex = getWeightedIndex();
-    let wonCoins = SEGMENTS[winIndex].coins;
-
-    // 🔒 DAILY CAP - 60 / 100 din me 1 baar se jyada nahi
-    const today = new Date().toDateString();
-    const capKey = `bazaru_bigwin_${today}`;
-    const bigWinAlready = localStorage.getItem(capKey);
-
-    if ((wonCoins === 60 || wonCoins === 100) && bigWinAlready) {
-      // Cap full hai -> 10 coin me convert
-      winIndex = 2; // 10 wala segment
-      wonCoins = 10;
-    }
-    if (wonCoins === 60 || wonCoins === 100) {
-      localStorage.setItem(capKey, "1");
-    }
+    // ✅ Per-User System - Koi Device Cap / localStorage nahi
+    // Cap ab page.js me Supabase se handle hoga (1 spin / day / user)
+    const winIndex = getWeightedIndex();
+    const wonCoins = SEGMENTS[winIndex].coins;
 
     const segAngle = 360 / SEGMENTS.length;
     const targetAngle = 360 * 5 + (360 - winIndex * segAngle - segAngle / 2);
