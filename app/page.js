@@ -1283,9 +1283,24 @@ const loadAdminCoinHistory = async () => {
           </div>
 
           <SpinWheel
-            alreadySpun={false}
-            onWin={(reward) => setCoins((prev) => prev + reward)}
-          />
+  alreadySpun={localStorage.getItem("bazaru_last_spin") === new Date().toDateString()}
+  onWin={async (reward) => {
+    if (!user) return;
+    if (reward <= 0) {
+      localStorage.setItem("bazaru_last_spin", new Date().toDateString());
+      return;
+    }
+    const newTotal = coins + reward;
+    setCoins(newTotal);
+    localStorage.setItem("bazaru_last_spin", new Date().toDateString());
+    // Save in Supabase + History
+    try {
+      await supabase.from("profiles").update({ coins: newTotal }).eq("id", user.id);
+      await logCoinHistory(user, "spin", reward, 0, null, `Daily Spin Win +${reward} Coins`);
+    } catch (e) {}
+    notify(`+${reward} Coins Added!`);
+  }}
+/>
 
           <ReferralBox userEmail={user?.email || "user@bazaru.in"} />
         </div>
