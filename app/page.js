@@ -1469,6 +1469,8 @@ const loadAdminCoinHistory = async () => {
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowCart(true); }}>🛒 My Cart</button>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowWish(true); }}>❤️ My Wishlist</button>
               {user && <button className="bz-menu-link" onClick={() => { setMenuOpen(false); openDashboard(); }}>📊 My Dashboard</button>}
+              <button className="bz-menu-link" onClick={() => { setMenuOpen(false); window.location.href = "/profile"; }}>👤 My Profile</button>
+              <button className="bz-menu-link" onClick={() => { setMenuOpen(false); window.location.href = "/polls"; }}>📊 Opinion Poll</button>
               <div className="bz-drawer-title">Categories</div>
               {CATEGORIES.slice(1, 9).map(c => (
                 <button key={c.name} className="bz-menu-link" onClick={() => { setMenuOpen(false); setPage(null); setCat(c.name); }}>{c.icon} {c.name}</button>
@@ -2292,6 +2294,12 @@ const loadAdminCoinHistory = async () => {
                   </div>
                 </div>
 
+                {/* 🔥 Dashboard shortcuts - Profile + Opinion Poll */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0" }}>
+                  <button onClick={() => window.location.href = "/profile"} style={{ background: "#eef2ff", border: "1px solid #ddd6fe", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13 }}>👤 My Profile</button>
+                  <button onClick={() => window.location.href = "/polls"} style={{ background: "#fefce8", border: "1px solid #fde68a", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13 }}>📊 Opinion Poll</button>
+                </div>
+
                 {dashboardConfig.showLevel && (
                   <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 14 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
@@ -2427,7 +2435,20 @@ const loadAdminCoinHistory = async () => {
                 <div style={{ fontSize: 48 }}>🪙</div>
                 <h2 style={{ fontSize: 22, fontWeight: 800 }}>Coin Shop</h2>
                 <p style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>You have <b style={{ color: "#f59e0b", fontSize: 16 }}>{coins} Coins</b> • Wallet: <b style={{ color: "#16a34a", fontSize: 16 }}>₹{walletBalance}</b></p>
-                <button className="bz-primary" style={{ width: "100%", margin: "14px 0 6px" }} onClick={claimCoins}>Claim Today&apos;s +10 Coin</button>
+                {/* 🔥 PROFILE + POLL BUTTON - Coin Shop / Claim Coins area */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "14px 0" }}>
+                  <button onClick={() => window.location.href = "/profile"} style={{ background: "#fff", border: "1px solid #e8ecf3", borderRadius: 14, padding: 14, textAlign: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+                    <div style={{ fontSize: 26 }}>👤</div>
+                    <b style={{ fontSize: 13 }}>My Profile</b>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Mobile + UPI • Redeem ke liye</div>
+                  </button>
+                  <button onClick={() => window.location.href = "/polls"} style={{ background: "#fff", border: "1px solid #e8ecf3", borderRadius: 14, padding: 14, textAlign: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+                    <div style={{ fontSize: 26 }}>📊</div>
+                    <b style={{ fontSize: 13 }}>Opinion Poll</b>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Vote & Earn • Live %</div>
+                  </button>
+                </div>
+                <button className="bz-primary" style={{ width: "100%", margin: "0 0 6px" }} onClick={claimCoins}>Claim Today&apos;s +10 Coin</button>
                 <p style={{ fontSize: 11, color: "#94a3b8" }}>Once per day</p>
 
                 <div style={{ background: "#fef3c7", border: "1px solid #fde68a", borderRadius: 12, padding: 12, marginTop: 14, textAlign: "left" }}>
