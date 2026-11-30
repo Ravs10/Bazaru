@@ -1282,28 +1282,34 @@ const loadAdminCoinHistory = async () => {
             </button>
           </div>
 
-          <SpinWheel
-  alreadySpun={localStorage.getItem("bazaru_last_spin") === new Date().toDateString()}
-  onWin={async (reward) => {
-    if (!user) return;
-    if (reward <= 0) {
-      localStorage.setItem("bazaru_last_spin", new Date().toDateString());
-      return;
-    }
-    const newTotal = coins + reward;
-    setCoins(newTotal);
-    localStorage.setItem("bazaru_last_spin", new Date().toDateString());
-    // Save in Supabase + History
-    try {
-      await supabase.from("profiles").update({ coins: newTotal }).eq("id", user.id);
-      await logCoinHistory(user, "spin", reward, 0, null, `Daily Spin Win +${reward} Coins`);
-    } catch (e) {}
-    notify(`+${reward} Coins Added!`);
-  }}
-/>
-
-          <ReferralBox userEmail={user?.email || "user@bazaru.in"} />
-        </div>
+          {!user ? (
+  <div style={{ background: "#fff", border: "1px solid #e8ecf3", borderRadius: 12, padding: 14, textAlign: "center", fontSize: 14 }}>
+    🪙 Spin & Referral ke liye pehle <b onClick={() => setShowLogin(true)} style={{ color: "#7c3aed", cursor: "pointer" }}>Login</b> karo
+  </div>
+) : (
+  <>
+    <SpinWheel
+      alreadySpun={localStorage.getItem("bazaru_last_spin") === new Date().toDateString()}
+      onWin={async (reward) => {
+        if (!user) return;
+        if (reward <= 0) {
+          localStorage.setItem("bazaru_last_spin", new Date().toDateString());
+          return;
+        }
+        const newTotal = coins + reward;
+        setCoins(newTotal);
+        localStorage.setItem("bazaru_last_spin", new Date().toDateString());
+        try {
+          await supabase.from("profiles").update({ coins: newTotal }).eq("id", user.id);
+          await logCoinHistory(user, "spin", reward, 0, null, `Daily Spin Win +${reward} Coins`);
+        } catch (e) {}
+        notify(`+${reward} Coins Added!`);
+      }}
+    />
+    <ReferralBox userEmail={user.email} />
+  </>
+)}
+                </div>
 
         <RuleBook open={showRules} onClose={() => setShowRules(false)} />
         {/* ===== BAZARU COINS SECTION - END ===== */}
