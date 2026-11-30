@@ -65,7 +65,7 @@ export default function RuleBook({ open, onClose }) {
           <li>Daily Login: +{COIN_CONFIG.DAILY_LOGIN_COINS} Coins</li>
           <li>Daily Claim: +{COIN_CONFIG.DAILY_CLAIM_COINS} Coins</li>
           <li>Buy Now Click: +{COIN_CONFIG.BUY_NOW_COINS} Coins (Max {COIN_CONFIG.MAX_BUY_NOW_PER_DAY} / Day)</li>
-          <li>Spin Wheel: 0, 1, 2 or 5 Coins (Once Daily)</li>
+          <li>Spin Wheel: 0, 10, 20, 40, 60 or 100 Coins (Once Daily)</li>
           <li>{COIN_CONFIG.STREAK_DAYS} Days Streak: +{COIN_CONFIG.STREAK_BONUS} Coins Bonus</li>
         </ul>
 
