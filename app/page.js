@@ -60,7 +60,7 @@ const SLIDES = [
 ];
 
 const PAGES = {
-  about: { title: "About Us", body: "BAZARU is India's fastest growing deals discovery platform. We find the best deals, loot offers and discounts from top stores like Amazon, Flipkart, Myntra and more, and bring them to you in one place.\n\nOur mission is simple: Help every Indian save money on every online purchase. We are a team based in Uttar Pradesh, India, working daily to find verified and latest offers for you." },
+  about: { title: "About Us", body: "BAZARU is India's fastest growing deals discovery platform. We find the best deals, exclusive offers and discounts from top stores like Amazon, Flipkart, Myntra and more, and bring them to you in one place.\n\nOur mission is simple: Help every Indian save money on every online purchase. We are a team based in Uttar Pradesh, India, working daily to find verified and latest offers for you." },
   contact: { title: "Contact Us", body: "We would love to hear from you!\n\nEmail: support@bazaru.in\nWhatsApp: +91 90000 00000\nAddress: Domariaganj, Uttar Pradesh, India - 272189\n\nWorking Hours: Monday to Saturday, 10 AM to 7 PM\nWe reply within 24 hours." },
   privacy: { title: "Privacy Policy", body: "1. We respect your privacy. We do not sell your personal data.\n2. When you login, we only store your email in your browser (localStorage).\n3. We use cookies to remember your cart and wishlist.\n4. When you click BUY NOW, you go to a third-party partner site (EarnKaro / Amazon / Flipkart). Their privacy policy will apply there.\n5. We may show ads from Google AdSense in future.\n6. If you have any question, contact support@bazaru.in" },
   terms: { title: "Terms & Conditions", body: "1. BAZARU is a deals discovery website, not a seller.\n2. All prices shown are from partner websites and may change anytime.\n3. Product delivery, return and refund are handled by the partner seller, not by BAZARU.\n4. By using this site, you agree to our terms.\n5. We can change deals anytime without notice." },
@@ -292,6 +292,7 @@ export default function Home() {
   const [newSlide, setNewSlide] = useState({ title: "", sub: "", cta: "Shop Now", emoji: "🛍️", bg: "linear-gradient(135deg,#4f46e5 0%,#7c3aed 50%,#ec4899 100%)" });
   const [slides, setSlides] = useState(SLIDES);
   const [coins, setCoins] = useState(0);
+  const [alreadySpun, setAlreadySpun] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [clickCount, setClickCount] = useState(0);
   const [clicks, setClicks] = useState([]);
@@ -1106,6 +1107,24 @@ const loadAdminCoinHistory = async () => {
   useEffect(() => { if (user) localStorage.setItem("bazaru_user", JSON.stringify(user)); else localStorage.removeItem("bazaru_user"); }, [user]);
   useEffect(() => { if (user) loadWallet(); }, [user]);
 
+  // Check daily spin status for the signed-in user using Supabase
+  useEffect(() => {
+    if (!user) { setAlreadySpun(false); return; }
+    const checkSpin = async () => {
+      const today = new Date().toISOString().split("T")[0];
+      const { data } = await supabase
+        .from("coin_history")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("type", "spin")
+        .gte("created_at", today + "T00:00:00")
+        .limit(1);
+      if (data && data.length > 0) setAlreadySpun(true);
+      else setAlreadySpun(false);
+    };
+    checkSpin();
+  }, [user]);
+
   useEffect(() => {
     const target = new Date(); target.setHours(24, 0, 0, 0);
     const update = () => {
@@ -1213,7 +1232,7 @@ const loadAdminCoinHistory = async () => {
             <button className="bz-hamburger" onClick={() => setMenuOpen(true)}>☰</button>
             <div className="bz-logo" onClick={() => { setPage(null); setCat("All"); setSearch(""); }}>
               <b className="bz-logo-text">BAZARU</b>
-              <span>India ka Apna Bazaar</span>
+              <span>Your Marketplace for Great Deals</span>
             </div>
             <div className="bz-search bz-desktop-search">
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search for products, brands..." />
@@ -1284,21 +1303,22 @@ const loadAdminCoinHistory = async () => {
 
           {!user ? (
   <div style={{ background: "#fff", border: "1px solid #e8ecf3", borderRadius: 12, padding: 14, textAlign: "center", fontSize: 14 }}>
-    🪙 Spin & Referral ke liye pehle <b onClick={() => setShowLogin(true)} style={{ color: "#7c3aed", cursor: "pointer" }}>Login</b> karo
+    🪙 Please <b onClick={() => setShowLogin(true)} style={{ color: "#7c3aed", cursor: "pointer" }}>Login</b> first to use Spin & Referral.
   </div>
 ) : (
   <>
     <SpinWheel
-      alreadySpun={localStorage.getItem("bazaru_last_spin") === new Date().toDateString()}
+      alreadySpun={alreadySpun}
       onWin={async (reward) => {
         if (!user) return;
+        if (alreadySpun) return;
+        setAlreadySpun(true);
         if (reward <= 0) {
-          localStorage.setItem("bazaru_last_spin", new Date().toDateString());
+          await logCoinHistory(user, "spin", 0, 0, null, `Daily Spin - 0 Coins`);
           return;
         }
         const newTotal = coins + reward;
         setCoins(newTotal);
-        localStorage.setItem("bazaru_last_spin", new Date().toDateString());
         try {
           await supabase.from("profiles").update({ coins: newTotal }).eq("id", user.id);
           await logCoinHistory(user, "spin", reward, 0, null, `Daily Spin Win +${reward} Coins`);
@@ -1390,8 +1410,8 @@ const loadAdminCoinHistory = async () => {
         <footer className="bz-footer">
           <div className="bz-footer-inner">
             <div>
-              <div className="bz-logo"><b className="bz-logo-text" style={{ fontSize: 24 }}>BAZARU</b><span>India ka Apna Bazaar</span></div>
-              <p style={{ fontSize: 12.5, color: "#94a3b8", marginTop: 12, lineHeight: 1.7 }}>India's best deals discovery platform. Save money on every online purchase with verified deals, loot offers and cashback.</p>
+              <div className="bz-logo"><b className="bz-logo-text" style={{ fontSize: 24 }}>BAZARU</b><span>Your Marketplace for Great Deals</span></div>
+              <p style={{ fontSize: 12.5, color: "#94a3b8", marginTop: 12, lineHeight: 1.7 }}>India's best deals discovery platform. Save money on every online purchase with verified deals, exclusive offers and cashback.</p>
               <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
                 <button className="bz-social">📘</button>
                 <button className="bz-social">📸</button>
@@ -1432,13 +1452,16 @@ const loadAdminCoinHistory = async () => {
             <div className="bz-overlay" onClick={() => setMenuOpen(false)} />
             <div className="bz-drawer">
               <div className="bz-drawer-head"><h3>☰ Menu</h3><button className="bz-close" onClick={() => setMenuOpen(false)}>✕</button></div>
-              <div className="bz-drawer-user">
-                <div className="bz-avatar">{user ? user.name.charAt(0).toUpperCase() : "?"}</div>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: 14 }}>{user ? `Hello, ${user.name}` : "Hello, Guest"}</div>
-                  <div style={{ fontSize: 12, color: "#64748b" }}>{user ? user.email : "Login for best experience"}</div>
-                  {user && <div style={{ fontSize: 12, color: "#f59e0b", fontWeight: 800, marginTop: 2 }}>🪙 {coins} Coins • Wallet ₹{walletBalance}</div>}
+              <div className="bz-drawer-user" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                  <div className="bz-avatar">{user ? user.name.charAt(0).toUpperCase() : "?"}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{user ? `Hello, ${user.name}` : "Hello, Guest"}</div>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>{user ? user.email : "Login for the best experience"}</div>
+                    {user && <div style={{ fontSize: 12, color: "#f59e0b", fontWeight: 800, marginTop: 2 }}>🪙 {coins} Coins • Wallet ₹{walletBalance}</div>}
+                  </div>
                 </div>
+                {!user && <button className="bz-primary" style={{ padding: "8px 11px", fontSize: 12, whiteSpace: "nowrap" }} onClick={() => { setMenuOpen(false); setShowLogin(true); }}>Login / Signup</button>}
               </div>
               <div className="bz-drawer-title">Shop</div>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setPage(null); setCat("All"); }}>🏠 Home</button>
@@ -1463,9 +1486,7 @@ const loadAdminCoinHistory = async () => {
                   <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowResetPassword(true); }}>🔑 Change Password</button>
                   <button className="bz-menu-link" style={{ color: "#dc2626" }} onClick={() => { setMenuOpen(false); logout(); }}>🚪 Logout</button>
                 </>
-              ) : (
-                <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowLogin(true); }}>👤 Login / Signup</button>
-              )}
+              ) : null}
               {isAdmin && !user && <button className="bz-menu-link" style={{ color: "#7c3aed" }} onClick={() => { setMenuOpen(false); handleAdminOpen(); }}>👑 Admin Panel</button>}
             </div>
           </>
