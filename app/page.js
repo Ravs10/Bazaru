@@ -180,7 +180,15 @@ const CSS = `
 .bz-avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;box-shadow:0 6px 18px rgba(236,72,153,.42);flex-shrink:0}
 .bz-drawer-title{font-size:11px;font-weight:800;letter-spacing:1px;color:#94a3b8;padding:16px 20px 8px;text-transform:uppercase}
 .bz-menu-link{display:flex;align-items:center;gap:12px;padding:13px 20px;font-size:14px;font-weight:700;color:#334155;border-bottom:1px solid #f1f5f9;transition:.22s;width:100%;text-align:left}
-.bz-menu-link:hover{background:#f5f3ff;color:#6d28d9;padding-left:27px}
+.bz-menu-link:hover{background:linear-gradient(90deg,#f5f3ff,#fff);color:#6d28d9;padding-left:27px;transform:translateX(3px);box-shadow:inset 3px 0 #a855f7}
+.bz-menu-link{animation:bzMenuIn .24s ease both}
+@keyframes bzMenuIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+.bz-menu-search{margin:12px 14px;padding:10px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;display:flex;gap:7px;align-items:center;box-shadow:0 3px 12px rgba(15,23,42,.04)}
+.bz-menu-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13px;padding:5px;color:#0f172a}
+.bz-menu-search button{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border-radius:10px;padding:8px 11px;font-weight:900;transition:.2s}
+.bz-menu-search button:hover{transform:scale(1.04);filter:brightness(1.1)}
+.bz-menu-quiz{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#fde047,#facc15);color:#000;padding:8px 14px;border-radius:999px;font-weight:900;font-size:13px;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px rgba(250,204,21,.28);animation:bzPop .35s ease}
+.bz-menu-quiz:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(250,204,21,.4)}
 .bz-cart-item{display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid #f1f5f9;animation:bzUp .3s ease both}
 .bz-cart-thumb{width:62px;height:62px;border-radius:13px;background:linear-gradient(135deg,#eef2ff,#f5f3ff);overflow:hidden;flex-shrink:0}
 .bz-cart-thumb img{width:100%;height:100%;object-fit:cover}
@@ -1276,6 +1284,7 @@ const loadAdminCoinHistory = async () => {
               <button className="bz-search-btn">🔍</button>
             </div>
             <div className="bz-header-actions">
+              <a className="bz-menu-quiz bz-hide-sm" href="/quiz">🎯 Daily Quiz • Win +10</a>
               <button className="bz-icon-btn" onClick={() => { if (!user) { setShowLogin(true); return; } openDashboard(); }}>
                 <span>📊</span><span className="bz-hide-sm">Dashboard</span>
               </button>
@@ -1500,6 +1509,12 @@ const loadAdminCoinHistory = async () => {
                 </div>
                 {!user && <button className="bz-primary" style={{ padding: "8px 11px", fontSize: 12, whiteSpace: "nowrap" }} onClick={() => { setMenuOpen(false); setShowLogin(true); }}>Login / Signup</button>}
               </div>
+              <div className="bz-menu-search">
+                <span>🔎</span>
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Menu se products search karein..." onKeyDown={e => { if (e.key === "Enter") { setMenuOpen(false); setPage(null); setCat("All"); window.scrollTo({ top: 0, behavior: "smooth" }); } }} />
+                <button onClick={() => { setMenuOpen(false); setPage(null); setCat("All"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Search</button>
+              </div>
+              <a className="bz-menu-quiz" href="/quiz" style={{ margin: "0 14px 10px", justifyContent: "center" }}>🎯 Daily Quiz • Win +10</a>
               <div className="bz-drawer-title">Shop</div>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setPage(null); setCat("All"); }}>🏠 Home</button>
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowCoinShop(true); }}>🪙 Coin Shop ({coins})</button>
@@ -1722,6 +1737,12 @@ const loadAdminCoinHistory = async () => {
                             <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>{pendingApprovalsCount > 0 ? "Action needed →" : "All clear"}</div>
                           </div>
                         </div>
+                        {/* Quiz page preview shortcut for Admin / Super Admin */}
+                        <a href="/quiz" style={{ display: "block", background: "#fff", border: "2px solid #fde047", padding: 14, borderRadius: 14, textDecoration: "none", color: "#000", marginBottom: 12, transition: "transform .2s, box-shadow .2s" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 10px 24px rgba(250,204,21,.22)"; }} onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
+                          <b>🎯 Quiz Page Preview</b>
+                          <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>User wala Quiz yaha se test karo — Daily 10 Questions</div>
+                          <div style={{ marginTop: 8, background: "#0f172a", color: "#fff", padding: "10px", borderRadius: 10, textAlign: "center", fontWeight: 800 }}>Open Quiz Page →</div>
+                        </a>
                         {/* === LEVEL 2: Export Buttons on Overview === */}
                         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, marginBottom: 12 }}>
                           <b style={{ fontSize: 13 }}>Export Data (Excel / CSV)</b>
@@ -2332,6 +2353,13 @@ const loadAdminCoinHistory = async () => {
                   </div>
                 </div>
 
+                {/* Daily Advance Quiz - Earn more coins */}
+                <a href="/quiz" style={{ display: "block", background: "linear-gradient(135deg,#0f172a,#1e3a8a)", color: "#fff", padding: 16, borderRadius: 16, textDecoration: "none", marginBottom: 12, boxShadow: "0 8px 20px rgba(30,58,138,.18)", transition: "transform .2s, box-shadow .2s" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 12px 26px rgba(30,58,138,.25)"; }} onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(30,58,138,.18)"; }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                    <div><b style={{ fontSize: 16 }}>🎯 Daily Advance Quiz</b><div style={{ fontSize: 12, opacity: .8, marginTop: 4 }}>10 Questions • 10 Min • 70%+ = +10 Coins</div></div>
+                    <span style={{ background: "#fde047", color: "#000", padding: "8px 14px", borderRadius: 999, fontWeight: 900, fontSize: 12, flexShrink: 0 }}>Play →</span>
+                  </div>
+                </a>
                 {/* 🔥 Dashboard shortcuts - Profile + Opinion Poll */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0" }}>
                   <button onClick={() => window.location.href = "/profile"} style={{ background: "#eef2ff", border: "1px solid #ddd6fe", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13 }}>👤 My Profile</button>
