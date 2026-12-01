@@ -1451,7 +1451,7 @@ const loadAdminCoinHistory = async () => {
             <div className="bz-feature"><span className="bz-feature-icon">🪙</span><div><b>Earn Coins</b><small>Daily Claim + Cashback</small></div></div>
           </div>
         </main>
-<HireMe />
+
         {/* ===== FOOTER ===== */}
         <footer className="bz-footer">
           <div className="bz-footer-inner">
@@ -1490,6 +1490,22 @@ const loadAdminCoinHistory = async () => {
           </div>
           <div className="bz-foot-bottom"><span>© 2026 BAZARU. All rights reserved.</span><span>Made with ❤️ in India</span></div>
           <div className="bz-foot-note">Disclaimer: BAZARU is an affiliate website. When you click BUY NOW, you may be redirected to a third-party website. We may earn a small commission at no extra cost to you.</div>
+            
+            <div><div className="bz-foot-title">TOP CATEGORIES</div>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Mobiles"); }}>📱 Mobiles</button>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Fashion"); }}>👗 Fashion</button>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Electronics"); }}>💻 Electronics</button>
+              <button className="bz-flink" onClick={() => { setPage(null); setCat("Grocery"); }}>🛒 Grocery</button>
+            </div>
+            <div><div className="bz-foot-title">NEWSLETTER</div>
+              <p style={{ fontSize: 12.5, color: "#94a3b8", lineHeight: 1.6 }}>Get best deals in your inbox daily.</p>
+              <div className="bz-news"><input placeholder="Your email" /><button className="bz-primary" style={{ padding: "10px 16px", fontSize: 12 }}>Join</button></div>
+            </div>
+          </div>
+          <div className="bz-foot-bottom"><span>© 2026 BAZARU. All rights reserved.</span><span>Made with ❤️ in India</span></div>
+          <div className="bz-foot-note">Disclaimer: BAZARU is an affiliate website. When you click BUY NOW, you may be redirected to a third-party website. We may earn a small commission at no extra cost to you.</div>
+
+            <div className="bz-foot-note">Developer: BAZARU is developed by VELORA - Founded by YADAV RAVISH. Velora-cloud is a fast growing online start-up, who builds lightening fast websites, apps, saas boilerplates, custom tools etc. Velora is available for work, you can hire, please contact for your project.<HireMe /> </div>
         </footer>
 
         {/* ===== SIDE MENU ===== */}
