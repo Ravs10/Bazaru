@@ -55,7 +55,7 @@ export default function HireMe() {
           </div>
           <a href="https://velora.pages.dev" target="_blank" rel="noopener noreferrer" className="block bg-black rounded-[24px] p-5 border border-orange-500/50 text-center shadow-[0_0_40px_rgba(255,107,0,0.3)]">
             {/* Agar logo.png public me hai to ye dikhega */}
-            <img src="/logo.png" alt="VELORA" className="w-full max-w-[280px] mx-auto rounded-lg" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            <img src="/logo-dark.png" alt="VELORA" className="w-full max-w-[280px] mx-auto rounded-lg" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             <p className="text-orange-400 font-black tracking-[0.2em] text-[14px] mt-4">CLICK TO VISIT VELORA CLOUD →</p>
           </a>
         </div>
