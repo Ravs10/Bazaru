@@ -65,9 +65,40 @@ export default function RuleBook({ open, onClose }) {
           <li>Daily Login: +{COIN_CONFIG.DAILY_LOGIN_COINS} Coins</li>
           <li>Daily Claim: +{COIN_CONFIG.DAILY_CLAIM_COINS} Coins</li>
           <li>Buy Now Click: +{COIN_CONFIG.BUY_NOW_COINS} Coins (Max {COIN_CONFIG.MAX_BUY_NOW_PER_DAY} / Day)</li>
-          <li>Spin Wheel: 0, 10, 20, 40, 60 or 100 Coins (Once Daily)</li>
+          <li>Spin Wheel: 0, 5, 10, 20, 40, 60 or 100 Coins (Once Daily)</li>
           <li>{COIN_CONFIG.STREAK_DAYS} Days Streak: +{COIN_CONFIG.STREAK_BONUS} Coins Bonus</li>
         </ul>
+
+        {/* OPINION POLL RULE - UPDATED */}
+        <h3 style={{ fontSize: 16, marginBottom: 6, marginTop: 16 }}>📊 Opinion Poll Rules</h3>
+        <div style={{ background: "#fefce8", border: "1px solid #fde047", borderRadius: 12, padding: 12 }}>
+          <ul style={{ fontSize: 14, lineHeight: 1.8, paddingLeft: 18, margin: 0 }}>
+            <li>Vote On A Live Poll — Voting Is Free, No Coins Are Needed To Vote.</li>
+            <li>You Can Vote Only Once On One Poll. Vote Cannot Be Changed After Voting.</li>
+            <li>Coins Are Given Only When The Poll Ends And The Result Is Declared.</li>
+            <li>After Result, Coins Will Be Automatically Added Or Deducted In Your Total Coins And Coin History.</li>
+          </ul>
+
+          <div style={{ background: "#fff", border: "1px solid #fde047", borderRadius: 10, padding: 10, marginTop: 10 }}>
+            <b style={{ fontSize: 13 }}>✅ Case 1 — Penalty Option Is OFF (Default)</b>
+            <p style={{ fontSize: 13, margin: "6px 0 0", lineHeight: 1.6, color: "#444" }}>
+              All Users Who Voted On The Poll Will Get <b style={{ color: "#16a34a" }}>+10 Coins</b>, No Matter Which Option They Voted For.
+            </p>
+          </div>
+
+          <div style={{ background: "#fff", border: "1px solid #fca5a5", borderRadius: 10, padding: 10, marginTop: 10 }}>
+            <b style={{ fontSize: 13 }}>⚠️ Case 2 — Penalty Option Is ON (Admin Enabled “Deduct Coins On Minority”)</b>
+            <p style={{ fontSize: 13, margin: "6px 0 0", lineHeight: 1.6, color: "#444" }}>
+              Only Users Who Voted For The <b>Maximum Votes Option (Winning Option)</b> Will Get <b style={{ color: "#16a34a" }}>+10 Coins</b>.
+              <br />
+              Users Who Voted For Other Options Will Get A <b style={{ color: "#dc2626" }}>-5 Coins Penalty</b>, Which Will Be Deducted From Their Total Coins.
+            </p>
+          </div>
+
+          <p style={{ fontSize: 12, color: "#666", margin: "10px 0 0", lineHeight: 1.6 }}>
+            Example: If Adidas Gets Maximum Votes, Adidas Voters Get +10 Coins. Nike And Puma Voters Will Lose -5 Coins If Penalty Is ON. If Penalty Is OFF, All Voters Get +10 Coins.
+          </p>
+        </div>
 
         {/* Referral */}
         <h3 style={{ fontSize: 16, marginBottom: 6, marginTop: 16 }}>👥 Referral Coins</h3>
@@ -95,6 +126,7 @@ export default function RuleBook({ open, onClose }) {
           <li>Same Mobile / UPI on multiple accounts = No referral coins</li>
           <li>Fake accounts will be blocked and coins will be removed</li>
           <li>Coins cannot be sold or transferred</li>
+          <li>Voting With Fake / Multiple Accounts In A Poll Will Remove Coins And Block The Account</li>
         </ul>
 
         <button
