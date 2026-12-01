@@ -190,8 +190,18 @@ export default function QuizPage() {
     setStarted(false); setFinished(false); setQuestions([]); setAnswers({}); setResult(null);
   };
 
-  if (loading) return <div style={{ padding: 40, textAlign: "center" }}>Loading...</div>;
-  if (translating) return <div style={{ padding: 40, textAlign: "center" }}><div style={{ fontSize: 50 }}>🌐</div><h3>Translating To Hindi...</h3><p style={{ color: "#64748b", fontSize: 13 }}>Just 3-5 Seconds, Will Not Hang</p><div style={{ width: 200, height: 6, background: "#e2e8f0", borderRadius: 999, margin: "16px auto", overflow: "hidden" }}><div style={{ width: "70%", height: "100%", background: "#f97316", borderRadius: 999, animation: "load 1s infinite" }}></div></div><style>{`@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}`}</style></div>;
+  const goHome = () => { playSound("click"); window.location.href = "/"; };
+
+  // ===== BACK BUTTON STYLE - REUSED EVERYWHERE =====
+  const backBar = (
+    <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+      <button onClick={goHome} style={{ flex: 1, padding: "11px 0", background: "#fff", color: "#0f172a", borderRadius: 12, fontWeight: 800, fontSize: 14, border: "1px solid #e2e8f0", cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.06)" }}>← Back</button>
+      <button onClick={goHome} style={{ flex: 1, padding: "11px 0", background: "#0f172a", color: "#fff", borderRadius: 12, fontWeight: 800, fontSize: 14, border: "none", cursor: "pointer" }}>Home</button>
+    </div>
+  );
+
+  if (loading) return <div style={{ maxWidth: 480, margin: "20px auto", padding: 20 }}><div style={{ display: "flex", gap: 10, marginBottom: 14 }}><button onClick={goHome} style={{ flex: 1, padding: "11px 0", background: "#fff", borderRadius: 12, fontWeight: 800, border: "1px solid #e2e8f0", cursor: "pointer" }}>← Back</button><button onClick={goHome} style={{ flex: 1, padding: "11px 0", background: "#0f172a", color: "#fff", borderRadius: 12, fontWeight: 800, border: "none", cursor: "pointer" }}>Home</button></div><div style={{ padding: 40, textAlign: "center" }}>Loading...</div></div>;
+  if (translating) return <div style={{ maxWidth: 480, margin: "20px auto", padding: 20 }}>{backBar}<div style={{ padding: 20, textAlign: "center" }}><div style={{ fontSize: 50 }}>🌐</div><h3>Translating To Hindi...</h3><p style={{ color: "#64748b", fontSize: 13 }}>Just 3-5 Seconds, Will Not Hang</p><div style={{ width: 200, height: 6, background: "#e2e8f0", borderRadius: 999, margin: "16px auto", overflow: "hidden" }}><div style={{ width: "70%", height: "100%", background: "#f97316", borderRadius: 999, animation: "load 1s infinite" }}></div></div><style>{`@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}`}</style></div></div>;
 
   if (!started) {
     const isHi = lang === "hi";
@@ -206,6 +216,10 @@ export default function QuizPage() {
           .start-btn{transition:all 0.2s}
           .start-btn:hover{transform:scale(1.03)}
         `}</style>
+
+        {/* BACK / HOME - ADDED */}
+        {backBar}
+
         <div className="quiz-start" style={{ background: "#fff", borderRadius: 24, padding: 24, textAlign: "center", boxShadow: "0 15px 40px rgba(0,0,0,0.12)" }}>
           <div style={{ fontSize: 64, animation: "float 2s infinite" }}>🎯</div>
           <h2 style={{ margin: "10px 0 4px", fontSize: 24 }}>Daily Advance Quiz</h2>
@@ -242,6 +256,7 @@ export default function QuizPage() {
     const isHi = lang === "hi";
     return (
       <div style={{ maxWidth: 480, margin: "20px auto", padding: 20 }}>
+        {backBar}
         <div style={{ background: "#fff", borderRadius: 24, padding: 24, textAlign: "center", boxShadow: "0 15px 40px rgba(0,0,0,0.12)" }}>
           <div style={{ fontSize: 56 }}>{result.percent >= 70 ? "🏆" : "😢"}</div>
           <h2>{result.msg}</h2>
@@ -277,12 +292,20 @@ export default function QuizPage() {
         .opt-btn:hover{transform:scale(1.03) translateX(4px)}
         .shake{animation:shake 0.4s ease}
       `}</style>
+
+      {/* BACK / EXIT - ADDED ON QUIZ PLAYING SCREEN */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 12, alignItems: "center" }}>
+        <button onClick={goHome} style={{ padding: "8px 14px", background: "#fff", color: "#0f172a", borderRadius: 999, fontWeight: 800, fontSize: 13, border: "1px solid #e2e8f0", cursor: "pointer" }}>← Exit</button>
+        <button onClick={goHome} style={{ padding: "8px 14px", background: "#0f172a", color: "#fff", borderRadius: 999, fontWeight: 800, fontSize: 13, border: "none", cursor: "pointer" }}>Home</button>
+        <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>Exit will not save score</span>
+      </div>
+
       {flyingCoins.map(c => (<span key={c.id} style={{ position: "fixed", left: `${c.left}%`, bottom: "30%", fontSize: 32, zIndex: 999, animation: `coinFly 1.2s ease-out forwards`, animationDelay: `${c.delay}s`, pointerEvents: "none" }}>🪙</span>))}
       {showCorrect && <div style={{ position: "fixed", top: "40%", left: "50%", transform: "translateX(-50%)", fontSize: 48, zIndex: 1000, animation: "pulse 0.5s ease", pointerEvents: "none" }}>+1</div>}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#0f172a", color: "#fff", padding: "12px 16px", borderRadius: 14 }}>
         <b>{formatTime(timeLeft)}</b>
         <button onClick={() => { playSound("click"); setPaused(!paused); }} style={{ background: "#fde047", border: "none", padding: "6px 12px", borderRadius: 999, fontWeight: 800, cursor: "pointer" }}>{paused ? "Resume" : "Pause"}</button>
-        <span style={{ fontSize: 12, opacity: 0.8 }}>Q {current + 1} / {questions.length} - {isHi ? "Hindi" : "English"} {coinEligible ? "" : ""}</span>
+        <span style={{ fontSize: 12, opacity: 0.8 }}>Q {current + 1} / {questions.length} - {isHi ? "Hindi" : "English"}</span>
       </div>
       {paused && <div style={{ background: "#fef3c7", padding: 12, borderRadius: 12, textAlign: "center", marginTop: 10, fontWeight: 800 }}>Paused</div>}
       {!coinEligible && <div style={{ background: "#fef3c7", padding: 10, borderRadius: 10, textAlign: "center", marginTop: 10, fontSize: 12, fontWeight: 800 }}>Practice Mode - No Coins This Time</div>}
