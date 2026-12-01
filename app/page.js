@@ -6,7 +6,22 @@ import ReferralBox from "../lib/coins/ReferralBox";
 import SpinWheel from "../lib/coins/SpinWheel";
 import { COIN_CONFIG } from "../lib/coins/coinConfig";
 import HireMe from "./components/HireMe";
-
+function DeveloperHire() {
+  const [showHire, setShowHire] = useState(false);
+  return (
+    <div onClick={() => setShowHire(!showHire)} style={{ cursor: "pointer" }} className="bz-foot-note">
+      Developer: BAZARU is developed by VELORA - Founded by YADAV RAVISH. Velora-cloud is a fast growing online start-up, who builds lightening fast websites, apps, saas boilerplates, custom tools etc. Velora is available for work, you can hire, please contact for your project.
+      <div style={{ color: "#ff7a00", fontWeight: 900, fontSize: 13, marginTop: 8 }}>
+        {showHire ? "▲ TAP TO HIDE HIRE ME" : "▼ TAP TO SEE - HIRE VELORA FOR YOUR PROJECT"}
+      </div>
+      {showHire && (
+        <div onClick={(e) => e.stopPropagation()} style={{ marginTop: 14 }}>
+          <HireMe />
+        </div>
+      )}
+    </div>
+  );
+}
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -1490,24 +1505,7 @@ const loadAdminCoinHistory = async () => {
           </div>
           <div className="bz-foot-bottom"><span>© 2026 BAZARU. All rights reserved.</span><span>Made with ❤️ in India</span></div>
           <div className="bz-foot-note">Disclaimer: BAZARU is an affiliate website. When you click BUY NOW, you may be redirected to a third-party website. We may earn a small commission at no extra cost to you.</div>
-          {/* ===== DEVELOPER - CLICK KARNE PE HIREME KHULEGA ===== */}
-          <div 
-            onClick={() => setShowHire(!showHire)}
-            style={{ cursor: "pointer" }}
-            className="bz-foot-note"
-          >
-            Developer: BAZARU is developed by VELORA - Founded by YADAV RAVISH. Velora-cloud is a fast growing online start-up, who builds lightening fast websites, apps, saas boilerplates, custom tools etc. Velora is available for work, you can hire, please contact for your project.
-            <div style={{ color: "#ff7a00", fontWeight: 900, fontSize: 13, marginTop: 6 }}>
-              {showHire ? "▲ TAP TO HIDE HIRE ME" : "▼ TAP TO SEE - HIRE VELORA FOR YOUR PROJECT"}
-            </div>
-
-            {/* 👇 HireMe ab Developer ke ANDAR hai */}
-            {showHire && (
-              <div onClick={(e) => e.stopPropagation()} style={{ marginTop: 14 }}>
-                <HireMe />
-              </div>
-            )}
-          </div>
+          <DeveloperHire />
         
         </footer>
         
