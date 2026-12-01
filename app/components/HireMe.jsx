@@ -18,7 +18,7 @@ export default function Home() {
 
   const playSound = () => {
     try {
-      if (!audioCtxRef.current) audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (!audioCtxRef.current) audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
       const ctx = audioCtxRef.current;
       if (ctx.state === "suspended") ctx.resume();
       const osc = ctx.createOscillator();
