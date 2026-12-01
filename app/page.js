@@ -10,7 +10,7 @@ function DeveloperHire() {
   const [showHire, setShowHire] = useState(false);
   return (
     <div onClick={() => setShowHire(!showHire)} style={{ cursor: "pointer" }} className="bz-foot-note">
-    <h3>  Developer: </h3>
+    <h3>  <big>Developer: </big></h3>
   <p> BAZARU is developed by VELORA - Founded by YADAV RAVISH. Velora-cloud is a fast growing online start-up, who builds lightening fast websites, apps, saas boilerplates, custom tools etc. Velora is available for work, you can hire, please contact for your project.</p>
       <div style={{ color: "#ff7a00", fontWeight: 900, fontSize: 13, marginTop: 8 }}>
         {showHire ? "▲ TAP TO HIDE HIRE ME" : "▼ TAP TO SEE - HIRE VELORA FOR YOUR PROJECT"}
