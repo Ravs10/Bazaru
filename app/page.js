@@ -5,7 +5,7 @@ import RuleBook from "../lib/coins/RuleBook";
 import ReferralBox from "../lib/coins/ReferralBox";
 import SpinWheel from "../lib/coins/SpinWheel";
 import { COIN_CONFIG } from "../lib/coins/coinConfig";
-
+import HireMe from "./components/HireMe";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
