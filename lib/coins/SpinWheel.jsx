@@ -19,6 +19,9 @@ export default function SpinWheel({ alreadySpun, onWin }) {
   const [rotation, setRotation] = useState(0);
   const [winCoins, setWinCoins] = useState(null);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [flyingCoins, setFlyingCoins] = useState([]);
+  const [coinBurst, setCoinBurst] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const playTick = () => {
     try {
@@ -35,16 +38,26 @@ export default function SpinWheel({ alreadySpun, onWin }) {
   const playWin = () => {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      [523, 659, 784, 1046].forEach((f, i) => {
+      // Advance Win Sound - Rising + Coin Ding
+      [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
         const osc = ctx.createOscillator(); const gain = ctx.createGain();
         osc.connect(gain); gain.connect(ctx.destination);
         osc.frequency.value = f; osc.type = "sine";
         const t = ctx.currentTime + i * 0.12;
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
         osc.start(t); osc.stop(t + 0.45);
       });
+      // Coin Shower Sound
+      for(let i=0; i<8; i++){
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = 1500 + Math.random()*800; o.type = "triangle";
+        const t = ctx.currentTime + 0.6 + i * 0.08;
+        g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        o.start(t); o.stop(t + 0.15);
+      }
     } catch(e) {}
   };
 
@@ -57,46 +70,104 @@ export default function SpinWheel({ alreadySpun, onWin }) {
     return 0;
   };
 
+  const launchFlyingCoins = (amount) => {
+    if (amount <= 0) return;
+    setCoinBurst(true);
+    // 14 Coins fly up with different paths
+    const arr = Array.from({ length: 14 }, (_, i) => ({
+      id: Date.now() + i,
+      left: 20 + Math.random() * 60,
+      delay: i * 0.07,
+      flyX: (Math.random() * 160 - 80),
+      size: 22 + Math.random() * 18,
+      rotate: Math.random() * 720 - 360,
+    }));
+    setFlyingCoins(arr);
+    setTimeout(() => { setFlyingCoins([]); setCoinBurst(false); }, 2600);
+  };
+
   const handleSpin = () => {
     if (spinning || alreadySpun) return;
     setSpinning(true);
     setWinCoins(null);
     setShowConfetti(false);
+    setProgress(0);
 
-    // ✅ Per-User System - Koi Device Cap / localStorage nahi
-    // Cap ab page.js me Supabase se handle hoga (1 spin / day / user)
     const winIndex = getWeightedIndex();
     const wonCoins = SEGMENTS[winIndex].coins;
 
+    // 🔥 8-10 SEC SPIN - 9 Full Rounds = ~9.2 Sec
     const segAngle = 360 / SEGMENTS.length;
-    const targetAngle = 360 * 5 + (360 - winIndex * segAngle - segAngle / 2);
-    setRotation(targetAngle);
+    const targetAngle = 360 * 9 + (360 - winIndex * segAngle - segAngle / 2);
+    setRotation(prev => prev + targetAngle);
 
-    let ticks = 0;
-    const tickInterval = setInterval(() => { playTick(); ticks++; if (ticks > 25) clearInterval(tickInterval); }, 120);
+    // Progress Bar - 0 to 100 in 9.2 sec
+    const startTime = Date.now();
+    const progressTimer = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const p = Math.min(100, Math.floor((elapsed / 9200) * 100));
+      setProgress(p);
+      if (p >= 100) clearInterval(progressTimer);
+    }, 100);
+
+    // Tick Sound - Fast at start, Slow at end (Real Wheel Feel)
+    let tickCount = 0;
+    const tickTimer = setInterval(() => {
+      playTick();
+      tickCount++;
+      // Slow down ticks as wheel slows
+      if (tickCount > 30) { clearInterval(tickTimer); }
+    }, 180);
+    // Extra ticks in last 2 sec - Slow tick
+    setTimeout(() => {
+      const slowTicks = setInterval(() => playTick(), 450);
+      setTimeout(() => clearInterval(slowTicks), 2000);
+    }, 7000);
 
     setTimeout(() => {
       setSpinning(false);
       setWinCoins(wonCoins);
+      setProgress(100);
       if (wonCoins > 0) {
         playWin();
         setShowConfetti(true);
-        setTimeout(() => setShowConfetti(false), 3000);
+        launchFlyingCoins(wonCoins);
+        setTimeout(() => setShowConfetti(false), 3500);
       }
       if (onWin) onWin(wonCoins);
-    }, 4200);
+    }, 9200); // 9.2 Seconds - User will stay
   };
 
   return (
     <div style={{ background: "linear-gradient(135deg,#1e1b4b,#6d28d9,#db2777)", borderRadius: 18, padding: 18, textAlign: "center", color: "#fff", position: "relative", overflow: "hidden", boxShadow: "0 14px 36px rgba(124,58,237,.4)" }}>
       <style>{`
         @keyframes bzCoinPop { 0%{transform:scale(.5) translateY(20px);opacity:0} 60%{transform:scale(1.15) translateY(-8px);opacity:1} 100%{transform:scale(1) translateY(0);opacity:1} }
-        @keyframes bzConfetti { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(180px) rotate(720deg);opacity:0} }
+        @keyframes bzConfetti { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(220px) rotate(720deg);opacity:0} }
         @keyframes bzGlow { 0%,100%{box-shadow:0 0 0 0 rgba(253,224,71,.7)} 50%{box-shadow:0 0 0 10px rgba(253,224,71,0)} }
+        @keyframes bzFlyCoin { 0%{transform:translateY(0) translateX(0) rotate(0deg) scale(1);opacity:1} 40%{transform:translateY(-140px) translateX(var(--flyX)) rotate(360deg) scale(1.4);opacity:1} 100%{transform:translateY(-320px) translateX(calc(var(--flyX) * 1.5)) rotate(720deg) scale(0.2);opacity:0} }
+        @keyframes bzBurst { 0%{transform:scale(0);opacity:1} 60%{transform:scale(1.4);opacity:1} 100%{transform:scale(1);opacity:1} }
+        @keyframes bzPulseText { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
       `}</style>
 
-      <div style={{ fontSize: 17, fontWeight: 900 }}>🎡 DAILY SPIN & WIN</div>
-      <div style={{ fontSize: 12, opacity: .85, marginTop: 2 }}>Sui jis number pe rukegi, wahi coins milenge!</div>
+      {/* FLYING COINS - Upar Udte Hue */}
+      {flyingCoins.map(c => (
+        <div key={c.id} style={{ position: "absolute", bottom: "15%", left: `${c.left}%`, fontSize: c.size, zIndex: 50, pointerEvents: "none", animation: `bzFlyCoin 1.9s ease-in forwards`, animationDelay: `${c.delay}s`, ["--flyX"]: `${c.flyX}px` }}>🪙</div>
+      ))}
+
+      {/* COIN BURST CENTER */}
+      {coinBurst && (
+        <div style={{ position: "absolute", top: "38%", left: "50%", transform: "translate(-50%,-50%)", zIndex: 51, pointerEvents: "none", animation: "bzBurst 0.6s ease both", fontSize: 52 }}>💥🪙💥</div>
+      )}
+
+      <div style={{ fontSize: 17, fontWeight: 900, animation: spinning ? "bzPulseText 1s infinite" : "none" }}>🎡 DAILY SPIN & WIN</div>
+      <div style={{ fontSize: 12, opacity: .85, marginTop: 2 }}>{spinning ? `⏳ Spinning... ${progress}% — Please Wait, Your Reward Is Coming!` : "Sui jis number pe rukegi, wahi coins milenge!"}</div>
+
+      {/* PROGRESS BAR - 9 Sec Wala */}
+      {spinning && (
+        <div style={{ background: "rgba(255,255,255,0.25)", height: 8, borderRadius: 999, marginTop: 10, overflow: "hidden" }}>
+          <div style={{ width: `${progress}%`, height: "100%", background: "linear-gradient(90deg,#fde047,#f97316,#ec4899)", borderRadius: 999, transition: "width 0.1s linear" }} />
+        </div>
+      )}
 
       <div style={{ position: "relative", width: 230, height: 230, margin: "16px auto 10px" }}>
         <div style={{ position: "absolute", top: -8, left: "50%", transform: "translateX(-50%)", zIndex: 5, fontSize: 34, filter: "drop-shadow(0 4px 6px rgba(0,0,0,.4))" }}>👇</div>
@@ -104,8 +175,8 @@ export default function SpinWheel({ alreadySpun, onWin }) {
           width: "100%", height: "100%", borderRadius: "50%", border: "6px solid #fde047",
           background: `conic-gradient(${SEGMENTS.map((s, i) => `${s.color} ${i * (360 / SEGMENTS.length)}deg ${(i + 1) * (360 / SEGMENTS.length)}deg`).join(",")})`,
           transform: `rotate(${rotation}deg)`,
-          transition: spinning ? "transform 4.2s cubic-bezier(0.12, 0.8, 0.08, 1)" : "none",
-          position: "relative", boxShadow: "0 0 0 6px #fff, 0 14px 30px rgba(0,0,0,.4)",
+          transition: spinning ? "transform 9.2s cubic-bezier(0.12, 0.8, 0.08, 1)" : "none",
+          position: "relative", boxShadow: spinning ? "0 0 0 6px #fff, 0 0 35px rgba(253,224,71,0.8)" : "0 0 0 6px #fff, 0 14px 30px rgba(0,0,0,.4)",
           display: "flex", alignItems: "center", justifyContent: "center"
         }}>
           {SEGMENTS.map((s, i) => {
@@ -116,20 +187,20 @@ export default function SpinWheel({ alreadySpun, onWin }) {
               </div>
             );
           })}
-          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, boxShadow: "0 6px 16px rgba(0,0,0,.3)", zIndex: 2 }}>🎯</div>
+          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, boxShadow: "0 6px 16px rgba(0,0,0,.3)", zIndex: 2, transform: spinning ? "scale(1.1)" : "scale(1)", transition: "transform 0.3s" }}>{spinning ? "🌀" : "🎯"}</div>
         </div>
         {showConfetti && (
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 10 }}>
-            {["🎉","🪙","✨","💰","🎊","⭐"].map((e, i) => (
-              <span key={i} style={{ position: "absolute", left: `${10 + i * 15}%`, top: 0, fontSize: 22, animation: `bzConfetti ${1 + i * 0.2}s ease-in forwards` }}>{e}</span>
+            {["🎉","🪙","✨","💰","🎊","⭐","🪙","🎉"].map((e, i) => (
+              <span key={i} style={{ position: "absolute", left: `${5 + i * 12}%`, top: 0, fontSize: 22, animation: `bzConfetti ${1 + i * 0.2}s ease-in forwards` }}>{e}</span>
             ))}
           </div>
         )}
       </div>
 
       {winCoins !== null && (
-        <div style={{ animation: "bzCoinPop .5s ease both", background: winCoins > 0 ? "#22c55e" : "#64748b", padding: "10px 16px", borderRadius: 12, fontWeight: 900, fontSize: 17, marginBottom: 10 }}>
-          {winCoins > 0 ? `🎉 YOU WON +${winCoins} COINS! 🪙` : `😢 Better Luck Tomorrow! 0 Coins`}
+        <div style={{ animation: "bzCoinPop .5s ease both", background: winCoins > 0 ? "#22c55e" : "#64748b", padding: "10px 16px", borderRadius: 12, fontWeight: 900, fontSize: 17, marginBottom: 10, boxShadow: winCoins > 0 ? "0 0 25px rgba(34,197,94,0.6)" : "none" }}>
+          {winCoins > 0 ? `🎉 YOU WON +${winCoins} COINS! 🪙 — Coins Flew Up With Sound!` : `😢 Better Luck Tomorrow! 0 Coins`}
         </div>
       )}
 
@@ -139,17 +210,17 @@ export default function SpinWheel({ alreadySpun, onWin }) {
         onMouseEnter={(e) => { if(!spinning && !alreadySpun) e.target.style.transform = "scale(1.06)"; }}
         onMouseLeave={(e) => { e.target.style.transform = "scale(1)"; }}
         style={{
-          background: alreadySpun ? "#94a3b8" : "linear-gradient(135deg,#fde047,#f97316)",
-          color: alreadySpun ? "#fff" : "#7c2d12",
+          background: alreadySpun ? "#94a3b8" : spinning ? "#64748b" : "linear-gradient(135deg,#fde047,#f97316)",
+          color: alreadySpun || spinning ? "#fff" : "#7c2d12",
           border: "none", padding: "13px 34px", borderRadius: 999, fontWeight: 900, fontSize: 16,
           cursor: alreadySpun || spinning ? "not-allowed" : "pointer",
           animation: !alreadySpun && !spinning ? "bzGlow 1.8s infinite" : "none",
           transition: ".2s",
         }}
       >
-        {alreadySpun ? "✅ Already Spun Today" : spinning ? "🌀 Spinning..." : "🎡 SPIN NOW"}
+        {alreadySpun ? "✅ Already Spun Today" : spinning ? `🌀 Spinning... ${progress}% — WAIT!` : "🎡 SPIN NOW"}
       </button>
-      <div style={{ fontSize: 11, marginTop: 8, opacity: .8 }}>Daily 1 Free Spin • Redeem Min 800 Coins = ₹40 • Kal fir try karo</div>
+      <div style={{ fontSize: 11, marginTop: 8, opacity: .8 }}>Daily 1 Free Spin • Wheel Spins For 9 Seconds • Redeem Min 800 Coins = ₹40 • Kal fir try karo</div>
     </div>
   );
 }
