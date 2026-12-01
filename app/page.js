@@ -1506,8 +1506,8 @@ const loadAdminCoinHistory = async () => {
           <div className="bz-foot-note">Disclaimer: BAZARU is an affiliate website. When you click BUY NOW, you may be redirected to a third-party website. We may earn a small commission at no extra cost to you.</div>
 
             <div className="bz-foot-note">Developer: BAZARU is developed by VELORA - Founded by YADAV RAVISH. Velora-cloud is a fast growing online start-up, who builds lightening fast websites, apps, saas boilerplates, custom tools etc. Velora is available for work, you can hire, please contact for your project. </div>
-          <HireMe />
         </footer>
+<HireMe />
 
         {/* ===== SIDE MENU ===== */}
         {menuOpen && (
