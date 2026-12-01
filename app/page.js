@@ -330,6 +330,43 @@ export default function Home() {
   const [chartFilter, setChartFilter] = useState("daily");
   const [adminCoinHistory, setAdminCoinHistory] = useState([]);
   const [coinHistorySearch, setCoinHistorySearch] = useState("");
+  const [livePollNotifications, setLivePollNotifications] = useState([]);
+
+  // Live poll notifications: remain visible until the current user votes.
+  useEffect(() => {
+    let active = true;
+    const refreshLivePollNotifications = async () => {
+      const { data: livePolls } = await supabase.from("polls").select("id, question, reward_coins, created_at").eq("status", "live").order("created_at", { ascending: false });
+      if (!active) return;
+      if (!livePolls?.length) { setLivePollNotifications([]); return; }
+      if (!user?.id) { setLivePollNotifications(livePolls); return; }
+      const { data: votes } = await supabase.from("poll_votes").select("poll_id").eq("user_id", user.id).in("poll_id", livePolls.map(p => p.id));
+      if (!active) return;
+      const voted = new Set((votes || []).map(v => v.poll_id));
+      setLivePollNotifications(livePolls.filter(p => !voted.has(p.id)));
+    };
+    refreshLivePollNotifications();
+    const channel = supabase.channel(`bazaru-live-polls-${user?.id || "guest"}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "polls" }, refreshLivePollNotifications)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "poll_votes" }, refreshLivePollNotifications)
+      .subscribe();
+    return () => { active = false; supabase.removeChannel(channel); };
+  }, [user?.id]);
+
+  const renderLivePollNotification = () => livePollNotifications.length > 0 ? (
+    <div style={{ margin: "8px 0 10px", display: "grid", gap: 7 }}>
+      {livePollNotifications.map(poll => (
+        <button key={poll.id} onClick={() => { window.location.href = "/polls"; }} style={{ width: "100%", background: "linear-gradient(135deg,#f59e0b,#ef4444)", color: "#fff", borderRadius: 13, padding: "11px 13px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, textAlign: "left", boxShadow: "0 4px 15px rgba(239,68,68,.25)" }}>
+          <span style={{ minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 12, fontWeight: 900 }}>🔴 NEW LIVE POLL • Vote Pending</span>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 800, marginTop: 3 }}>{poll.question}</span>
+            <span style={{ display: "block", fontSize: 11, opacity: .92, marginTop: 2 }}>Tap to vote • Winner gets +{poll.reward_coins || 0} Coins</span>
+          </span>
+          <span style={{ fontSize: 21, flexShrink: 0 }}>👉</span>
+        </button>
+      ))}
+    </div>
+  ) : null;
 
   const notify = (msg, type = "success") => setToast({ msg, type, id: Date.now() });
   const isBlockedBySuperAdmin = (u) => u?.blocked_by === "super_admin" || u?.blocked_by === "super";
@@ -1470,6 +1507,7 @@ const loadAdminCoinHistory = async () => {
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); setShowWish(true); }}>❤️ My Wishlist</button>
               {user && <button className="bz-menu-link" onClick={() => { setMenuOpen(false); openDashboard(); }}>📊 My Dashboard</button>}
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); window.location.href = "/profile"; }}>👤 My Profile</button>
+              {renderLivePollNotification()}
               <button className="bz-menu-link" onClick={() => { setMenuOpen(false); window.location.href = "/polls"; }}>📊 Opinion Poll</button>
               <div className="bz-drawer-title">Categories</div>
               {CATEGORIES.slice(1, 9).map(c => (
@@ -2297,7 +2335,7 @@ const loadAdminCoinHistory = async () => {
                 {/* 🔥 Dashboard shortcuts - Profile + Opinion Poll */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0" }}>
                   <button onClick={() => window.location.href = "/profile"} style={{ background: "#eef2ff", border: "1px solid #ddd6fe", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13 }}>👤 My Profile</button>
-                  <button onClick={() => window.location.href = "/polls"} style={{ background: "#fefce8", border: "1px solid #fde68a", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13 }}>📊 Opinion Poll</button>
+                  <div>{renderLivePollNotification()}<button onClick={() => window.location.href = "/polls"} style={{ background: "#fefce8", border: "1px solid #fde68a", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13, width: "100%" }}>📊 Opinion Poll</button></div>
                 </div>
 
                 {dashboardConfig.showLevel && (
@@ -2442,11 +2480,11 @@ const loadAdminCoinHistory = async () => {
                     <b style={{ fontSize: 13 }}>My Profile</b>
                     <div style={{ fontSize: 11, color: "#64748b" }}>Mobile + UPI • Redeem ke liye</div>
                   </button>
-                  <button onClick={() => window.location.href = "/polls"} style={{ background: "#fff", border: "1px solid #e8ecf3", borderRadius: 14, padding: 14, textAlign: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+                  <div>{renderLivePollNotification()}<button onClick={() => window.location.href = "/polls"} style={{ background: "#fff", border: "1px solid #e8ecf3", borderRadius: 14, padding: 14, textAlign: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.04)", width: "100%" }}>
                     <div style={{ fontSize: 26 }}>📊</div>
                     <b style={{ fontSize: 13 }}>Opinion Poll</b>
                     <div style={{ fontSize: 11, color: "#64748b" }}>Vote & Earn • Live %</div>
-                  </button>
+                  </button></div>
                 </div>
                 <button className="bz-primary" style={{ width: "100%", margin: "0 0 6px" }} onClick={claimCoins}>Claim Today&apos;s +10 Coin</button>
                 <p style={{ fontSize: 11, color: "#94a3b8" }}>Once per day</p>
