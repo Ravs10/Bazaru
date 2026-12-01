@@ -1451,7 +1451,7 @@ const loadAdminCoinHistory = async () => {
             <div className="bz-feature"><span className="bz-feature-icon">🪙</span><div><b>Earn Coins</b><small>Daily Claim + Cashback</small></div></div>
           </div>
         </main>
-
+<HireMe />
         {/* ===== FOOTER ===== */}
         <footer className="bz-footer">
           <div className="bz-footer-inner">
