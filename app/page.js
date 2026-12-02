@@ -561,6 +561,42 @@ const loadAdminCoinHistory = async () => {
     await loadCoinHistory(); await loadCashbackHistory(); await loadWallet();
     setShowDashboard(true);
   };
+  // Daily login reward: the Supabase RPC enforces the once-per-day rule atomically.
+  const giveDailyLoginCoins = async (authUserId) => {
+    if (!authUserId) return { given: false, reason: "not-authenticated" };
+    const { data, error } = await supabase.rpc("give_daily_login_coins");
+    if (error) {
+      console.error("Daily login reward failed:", error.message);
+      return { given: false, reason: "error", error: error.message };
+    }
+    return data || { given: false, reason: "unknown" };
+  };
+
+  // Buy Now reward: the Supabase RPC enforces a maximum of five rewarded clicks per day.
+  const giveBuyNowCoins = async (authUserId, product) => {
+    if (!authUserId) return { given: false, reason: "not-authenticated" };
+    const { data, error } = await supabase.rpc("give_buy_now_coins", {
+      p_product_id: product?.id ? String(product.id) : null,
+      p_product_title: product?.title || null,
+    });
+    if (error) {
+      console.error("Buy Now reward failed:", error.message);
+      return { given: false, reason: "error", error: error.message };
+    }
+    return data || { given: false, reason: "unknown" };
+  };
+
+  const showDailyLoginReward = async (authUserId) => {
+    const res = await giveDailyLoginCoins(authUserId);
+    if (res.given) {
+      notify(`Daily Login Bonus: +${res.coins} Coins!`);
+      const earned = Number(res.coins || COIN_CONFIG.DAILY_LOGIN_COINS);
+      setCoins((current) => current + earned);
+      setUser((current) => current ? { ...current, coins: Number(current.coins || 0) + earned } : current);
+    }
+    return res;
+  };
+
   const recordLogin = async (authUser, prof) => {
     const now = new Date().toISOString();
     const entry = { id: Date.now(), email: authUser.email, user_id: authUser.id, created_at: now, status: prof?.is_blocked ? "blocked" : "success" };
@@ -621,6 +657,7 @@ const loadAdminCoinHistory = async () => {
     if (prof?.is_admin === true || data.user.email === ADMIN_EMAIL) setIsAdmin(true);
     setShowLogin(false); setPassword("");
     await recordLogin(data.user, prof);
+    await showDailyLoginReward(data.user.id);
     notify(`Welcome, ${u.name}!`);
   };
   const handleForgot = async () => {
@@ -937,8 +974,26 @@ const loadAdminCoinHistory = async () => {
     try {
       await supabase.from("clicks").insert([{ user_id: user?.id || null, email: user?.email || "Guest", product_title: product.title, product_id: product.id }]);
     } catch (e) {}
-    if (product.affiliate_url) window.open(product.affiliate_url, "_blank");
-    else notify("Affiliate link not available", "error");
+
+    if (!product.affiliate_url) return notify("Affiliate link not available", "error");
+
+    // Open a tab immediately so browser popup blockers do not block the affiliate link.
+    const affiliateTab = window.open("about:blank", "_blank");
+    if (user?.id) {
+      const res = await giveBuyNowCoins(user.id, product);
+      if (res.given) {
+        const earned = Number(res.coins || COIN_CONFIG.BUY_NOW_COINS);
+        setCoins((current) => current + earned);
+        setUser((current) => current ? { ...current, coins: Number(current.coins || 0) + earned } : current);
+        notify(`Buy Now Bonus: +${res.coins || COIN_CONFIG.BUY_NOW_COINS} Coins! Today's rewarded clicks: ${res.count}/5`);
+      } else if (res.reason === "limit-reached") {
+        notify("You have received rewards for all 5 clicks today. Try again tomorrow.", "error");
+      } else if (res.reason === "error") {
+        notify("Click reward could not be added. Please try again later.", "error");
+      }
+    }
+    if (affiliateTab) affiliateTab.location.href = product.affiliate_url;
+    else window.location.href = product.affiliate_url;
   };
 
   const isInPeriod = (dateStr, period) => {
@@ -1159,6 +1214,7 @@ const loadAdminCoinHistory = async () => {
         const u = { id: data.session.user.id, email: data.session.user.email, name: prof?.name || data.session.user.email.split("@")[0], is_admin: prof?.is_admin === true, coins: prof?.coins || 0 };
         setUser(u); setCoins(prof?.coins || 0); setWalletBalance(prof?.wallet_balance || 0); setUserDashboardEnabled(prof?.dashboard_enabled !== false);
         if (prof?.is_admin === true || data.session.user.email === ADMIN_EMAIL) setIsAdmin(true);
+        await showDailyLoginReward(data.session.user.id);
         loadPerms(); loadDashboardConfig();
       }
     });
