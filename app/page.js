@@ -2545,7 +2545,22 @@ const loadAdminCoinHistory = async () => {
             </div>
           </div>
         )}
-        
+
+{showEditProfile && (
+  <div className="bz-modal">
+    <div className="bz-modal-card" style={{ padding: 20 }} onClick={(e) => e.stopPropagation()}>
+      <h3>✏️ Edit Profile</h3>
+      <p style={{ fontSize: 12, color: "#64748b", margin: "6px 0 14px" }}>Galat save ho gaya ho to yahan se sahi kar lo</p>
+      <input className="bz-input" placeholder="Full Name" value={editName} onChange={(e) => setEditName(e.target.value)} style={{ marginBottom: 10 }} />
+      <input className="bz-input" placeholder="Phone - 9876543210" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} style={{ marginBottom: 10 }} />
+      <input className="bz-input" placeholder="UPI ID - name@okhdfc" value={editUpi} onChange={(e) => setEditUpi(e.target.value)} style={{ marginBottom: 14 }} />
+      <div style={{ display: "flex", gap: 10 }}>
+        <button className="bz-primary" style={{ flex: 1 }} onClick={handleSaveProfile}>Save Profile</button>
+        <button className="bz-ghost" onClick={() => setShowEditProfile(false)}>Cancel</button>
+      </div>
+    </div>
+  </div>
+)}
         {/* ================= EDIT PRODUCT MODAL - 16 Categories ================= */}
         {editingProduct && (
           <div className="bz-modal" onClick={() => setEditingProduct(null)}>
