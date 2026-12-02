@@ -341,6 +341,33 @@ export default function Home() {
   const [coinHistory, setCoinHistory] = useState([]);
   const [cashbackHistory, setCashbackHistory] = useState([]);
   const [showDashboard, setShowDashboard] = useState(false);
+const [showEditProfile, setShowEditProfile] = useState(false);
+const [editName, setEditName] = useState("");
+const [editPhone, setEditPhone] = useState("");
+const [editUpi, setEditUpi] = useState("");
+
+const handleRedeem = async () => {
+  if (coins < 800) return notify("800 Coins chahiye Redeem ke liye!", "error");
+  if (!confirm("800 Coins Redeem karke ₹40 lena hai?")) return;
+  const newCoins = coins - 800;
+  const { error } = await supabase.from("profiles").update({ coins: newCoins }).eq("id", user.id);
+  if (error) return notify("Redeem Failed: " + error.message, "error");
+  await supabase.from("coin_history").insert([{ user_id: user.id, email: user.email, type: "redeem", coins_change: -800, amount: 40, note: "Redeem Request: 800 Coins -> Rs.40" }]);
+  await supabase.from("approvals").insert([{ type: "cashback", requested_by: user.email, target_email: user.email, target_id: user.id, amount: 40, status: "pending" }]);
+  setCoins(newCoins);
+  notify("Redeem Request Sent! Admin Approve karte hi ₹40 Wallet me aayega 🎉");
+  loadCoinHistory();
+};
+
+const handleSaveProfile = async () => {
+  if (!editName.trim()) return notify("Naam daalo!", "error");
+  const { error } = await supabase.from("profiles").update({ name: editName.trim(), phone: editPhone.trim(), upi_id: editUpi.trim() }).eq("id", user.id);
+  if (error) return notify("Save Failed: " + error.message, "error");
+  setUser((u) => ({ ...u, name: editName.trim() }));
+  setShowEditProfile(false);
+  notify("Profile Updated! ✅");
+};
+  
   const [dashboardConfig, setDashboardConfig] = useState({ enabled: true, showWallet: true, showCoinHistory: true, showCashback: true, showLevel: true, welcomeMessage: "Welcome to your BAZARU Dashboard! Earn coins, track cashback and grow your rewards." });
   const [userDashboardEnabled, setUserDashboardEnabled] = useState(true);
   const [coinAdjustTarget, setCoinAdjustTarget] = useState(null);
