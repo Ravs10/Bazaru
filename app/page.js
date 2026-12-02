@@ -2429,6 +2429,45 @@ const loadAdminCoinHistory = async () => {
                   </div>
                 </div>
 
+                {/* ===== REDEEM BOX - YAHI MISSING THA ===== */}
+                <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 14, padding: 14, marginBottom: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div>
+                      <b style={{ fontSize: 15 }}>🎁 Redeem Coins</b>
+                      <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                        {coins >= 800
+                          ? "✅ 800 Coins ho gaye! Ab aap Redeem kar sakte ho"
+                          : `${800 - coins} Coins aur chahiye — 800 Coins = ₹40`}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => { setShowEditProfile(true); setEditName(user?.name || ""); setEditPhone(user?.phone || ""); setEditUpi(user?.upi_id || ""); }}
+                      style={{ background: "#fff", border: "1px solid #e2e8f0", padding: "8px 12px", borderRadius: 10, fontWeight: 800, fontSize: 12 }}
+                    >
+                      ✏️ Edit Profile
+                    </button>
+                  </div>
+
+                  {coins >= 800 ? (
+                    <button
+                      onClick={handleRedeem}
+                      style={{ width: "100%", marginTop: 12, background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none", cursor: "pointer" }}
+                    >
+                      🎉 REDEEM ₹40 — 800 Coins
+                    </button>
+                  ) : (
+                    <button
+                      disabled
+                      style={{ width: "100%", marginTop: 12, background: "#e2e8f0", color: "#94a3b8", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none" }}
+                    >
+                      🔒 REDEEM — {800 - coins} Coins Bache Hai
+                    </button>
+                  )}
+                  <div style={{ fontSize: 11, color: "#94a3b8", textAlign: "center", marginTop: 6 }}>
+                    Redeem pe 800 Coins katenge, ₹40 Admin Approval ke baad Wallet me aayega
+                  </div>
+                </div>
+
                 {/* Daily Advance Quiz - Earn more coins */}
                 <a href="/quiz" style={{ display: "block", background: "linear-gradient(135deg,#0f172a,#1e3a8a)", color: "#fff", padding: 16, borderRadius: 16, textDecoration: "none", marginBottom: 12, boxShadow: "0 8px 20px rgba(30,58,138,.18)", transition: "transform .2s, box-shadow .2s" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 12px 26px rgba(30,58,138,.25)"; }} onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(30,58,138,.18)"; }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -2506,7 +2545,7 @@ const loadAdminCoinHistory = async () => {
             </div>
           </div>
         )}
-
+        
         {/* ================= EDIT PRODUCT MODAL - 16 Categories ================= */}
         {editingProduct && (
           <div className="bz-modal" onClick={() => setEditingProduct(null)}>
