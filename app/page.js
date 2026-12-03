@@ -2278,8 +2278,7 @@ const loadAdminCoinHistory = async () => {
                         </div>
                       </div>
                     )}
-{/* === APPROVALS TAB - PROFESSIONAL PAYMENT FLOW === */}
-
+{/* === APPROVALS TAB - PROFESSIONAL PAYMENT FLOW - ADMIN RECOMMEND + SUPER ADMIN FINAL === */}
 {adminTab === "approvals" && canSee("approvals") && (
   <div>
     {approvals.length === 0 ? (
@@ -2289,7 +2288,10 @@ const loadAdminCoinHistory = async () => {
         <p style={{ fontSize: 12, color: "#94a3b8" }}>Sab clear hai, koi Redeem pending nahi hai.</p>
       </div>
     ) : approvals.map(req => {
-      const isRedeem = req.type === "cashback" && Number(req.amount) === 40;
+      // Redeem pehchano: Order Cashback me screenshot hota hai, Redeem me pending me screenshot nahi hota
+      // Amount 40 fixed nahi - ab 42, 45, 50 kuch bhi ho sakta hai
+      const isRedeem = req.type === "cashback" && !req.screenshot_url && !req.order_id;
+      const redeemCoins = isRedeem ? Math.round(Number(req.amount) * 20) : 0;
       return (
       <div key={req.id} style={{ background: "#fff", border: isRedeem ? "1.5px solid #fdba74" : "1px solid #e2e8f0", borderRadius: 16, padding: 16, marginBottom: 12, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
         
@@ -2305,6 +2307,18 @@ const loadAdminCoinHistory = async () => {
           <span style={{ background: "#fef3c7", color: "#92400e", fontSize: 11, fontWeight: 900, padding: "5px 10px", borderRadius: 20 }}>⏳ PENDING</span>
         </div>
 
+        {/* ADMIN RECOMMENDATION BADGE - SUPER ADMIN KO DIKHEGA */}
+        {isRedeem && req.admin_recommendation && (
+          <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: req.admin_recommendation === "accept" ? "#f0fdf4" : "#fef2f2", border: req.admin_recommendation === "accept" ? "1px solid #bbf7d0" : "1px solid #fecaca", fontSize: 12 }}>
+            📩 <b>Admin Recommendation:</b> {req.admin_recommendation === "accept" ? "👍 Accept karne ko bola hai" : "👎 Reject karne ko bola hai"}
+            <span style={{ color: "#64748b" }}> — by {req.admin_by || "Admin"}</span>
+            <div style={{ fontSize: 11, color: "#94a3b8" }}>{req.admin_note || ""}</div>
+          </div>
+        )}
+        {isRedeem && !req.admin_recommendation && !isSuperAdmin && (
+          <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: "#fffbeb", border: "1px solid #fde68a", fontSize: 12, color: "#92400e" }}>💡 Aap Admin ho — Aap sirf Recommend kar sakte ho, Final Decision Super Admin lega.</div>
+        )}
+
         {/* USER + AMOUNT */}
         <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
           <div style={{ flex: 1, background: "#f8fafc", borderRadius: 12, padding: 12 }}>
@@ -2312,10 +2326,10 @@ const loadAdminCoinHistory = async () => {
             <div style={{ fontSize: 13, fontWeight: 800, wordBreak: "break-all" }}>{req.requested_by}</div>
             <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>Target: {req.target_email}</div>
           </div>
-          <div style={{ width: 110, background: "#111827", borderRadius: 12, padding: 12, textAlign: "center", color: "#fff" }}>
+          <div style={{ width: 130, background: "#111827", borderRadius: 12, padding: 12, textAlign: "center", color: "#fff" }}>
             <div style={{ fontSize: 11, opacity: 0.7 }}>PAY AMOUNT</div>
             <div style={{ fontSize: 20, fontWeight: 900 }}>₹{req.amount}</div>
-            {isRedeem && <div style={{ fontSize: 10, color: "#fbbf24", fontWeight: 700 }}>800 Coins → ₹40</div>}
+            {isRedeem && <div style={{ fontSize: 10, color: "#fbbf24", fontWeight: 700 }}>{redeemCoins} Coins → ₹{req.amount}</div>}
           </div>
         </div>
 
@@ -2326,59 +2340,58 @@ const loadAdminCoinHistory = async () => {
           </div>
         )}
 
-        {/* ===== STEP 1 - PEHLE SIRF YE 2 BUTTON DIKHENGE ===== */}
-        <div id={`btns-${req.id}`} style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <button
-            style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
-            onClick={() => {
-              if (isRedeem) {
-                // ACCEPT dabate hi UTR Box khulega, Button chhup jayenge
+        {/* ===== NORMAL ADMIN KE LIYE - SIRF RECOMMEND BUTTON ===== */}
+        {isRedeem && !isSuperAdmin && (
+          <div id={`btns-${req.id}`} style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: req.admin_recommendation === "accept" ? "#16a34a" : "#dcfce7", color: req.admin_recommendation === "accept" ? "#fff" : "#166534", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
+              onClick={() => handleAdminRecommend(req, "accept")}>
+              {req.admin_recommendation === "accept" ? "✅ Recommended Accept ✓" : "👍 Recommend Accept"}
+            </button>
+            <button style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: req.admin_recommendation === "reject" ? "#dc2626" : "#fee2e2", color: req.admin_recommendation === "reject" ? "#fff" : "#dc2626", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
+              onClick={() => handleAdminRecommend(req, "reject")}>
+              {req.admin_recommendation === "reject" ? "❌ Recommended Reject ✓" : "👎 Recommend Reject"}
+            </button>
+          </div>
+        )}
+
+        {/* ===== SUPER ADMIN KE LIYE - FINAL ACCEPT & PAY + FINAL REJECT + REFUND ===== */}
+        {isRedeem && isSuperAdmin && (
+          <div id={`btns-${req.id}`} style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button
+              style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
+              onClick={() => {
                 const box = document.getElementById(`paybox-${req.id}`);
                 const btns = document.getElementById(`btns-${req.id}`);
                 if (box) box.style.display = "block";
                 if (btns) btns.style.display = "none";
-              } else {
-                approveRequest(req);
-              }
-            }}
-          >{isRedeem ? "✅ ACCEPT & PAY" : "Approve"}</button>
+              }}
+            >✅ FINAL ACCEPT & PAY</button>
+            <button
+              style={{ padding: "12px 16px", borderRadius: 10, border: "none", background: "#fee2e2", color: "#dc2626", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
+              onClick={() => handleSuperAdminReject(req)}
+            >❌ Final Reject + Refund</button>
+          </div>
+        )}
 
-          <button
-            style={{ padding: "12px 16px", borderRadius: 10, border: "none", background: "#fee2e2", color: "#dc2626", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
-            onClick={async () => {
-              if (!confirm(isRedeem ? "Reject karna hai? 800 Coins user ko wapas mil jayenge." : "Reject karna hai?")) return;
-              await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id);
-              if (isRedeem && req.target_id) {
-                const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
-                if (prof) {
-                  await supabase.from("profiles").update({ coins: (prof.coins || 0) + 800 }).eq("id", req.target_id);
-                  await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "refund", coins_change: 800, amount: 0, note: "Redeem Rejected - 800 Coins Refunded ✅" }]);
-                }
-              }
-              notify(isRedeem ? "Rejected! 800 Coins wapas kar diye ✅" : "Rejected!");
-              loadApprovals(); loadAllUsers(); if (typeof loadAdminCoinHistory === "function") loadAdminCoinHistory();
-            }}
-          >❌ Reject</button>
-        </div>
+        {/* ===== ORDER CASHBACK - PURANA WALA HI RAKHA HAI ===== */}
+        {!isRedeem && (
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: 900, fontSize: 13, cursor: "pointer" }} onClick={() => approveRequest(req)}>Approve</button>
+            <button style={{ padding: "12px 16px", borderRadius: 10, border: "none", background: "#fee2e2", color: "#dc2626", fontWeight: 900, fontSize: 13, cursor: "pointer" }} onClick={async () => { if (!confirm("Reject karna hai?")) return; await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id); notify("Rejected!"); loadApprovals(); }}>❌ Reject</button>
+          </div>
+        )}
 
-        {/* ===== STEP 2 - ACCEPT DABANE KE BAAD HI YE KHULEGA - PEHLE CHHUPA RAHEGA ===== */}
-        {isRedeem && (
+        {/* ===== STEP 2 - SUPER ADMIN KE LIYE PAYBOX - PEHLE CHHUPA RAHEGA ===== */}
+        {isRedeem && isSuperAdmin && (
           <div id={`paybox-${req.id}`} style={{ display: "none", marginTop: 12, background: "#fff7ed", border: "1.5px solid #fdba74", borderRadius: 12, padding: 14 }}>
-            <div style={{ fontSize: 13, fontWeight: 900, color: "#9a3412" }}>💳 PAYMENT CONFIRM KARO</div>
+            <div style={{ fontSize: 13, fontWeight: 900, color: "#9a3412" }}>💳 PAYMENT CONFIRM KARO — FINAL STEP</div>
             <div style={{ fontSize: 12, color: "#334155", marginTop: 6, lineHeight: 1.6 }}>
-              <b>1.</b> Pehle PhonePe / GPay se <b>{req.requested_by}</b> ko <b>₹40</b> bhejo.<br/>
+              <b>1.</b> Pehle PhonePe / GPay se <b>{req.requested_by}</b> ko <b>₹{req.amount}</b> bhejo.<br/>
               <b>2.</b> Fir neeche us payment ka <b>UTR / Transaction ID</b> daalo.
+              {req.admin_recommendation && <><br/><b>3.</b> Admin ne bola hai: <b>{req.admin_recommendation === "accept" ? "👍 Accept karo" : "👎 Reject karo"}</b> — Final decision aapka hai.</>}
             </div>
-
-            {/* UTR INPUT BOX - BINA STATE KE, HAMESHA ACTIVE */}
-            <input
-              id={`utr-${req.id}`}
-              placeholder="UTR daalo — Ex: 402938475612"
-              autoComplete="off"
-              style={{ width: "100%", padding: "12px", borderRadius: 10, border: "1.5px solid #e2e8f0", outline: "none", fontSize: 14, fontWeight: 700, marginTop: 10, background: "#fff", color: "#111" }}
-            />
+            <input id={`utr-${req.id}`} placeholder="UTR daalo — Ex: 402938475612" autoComplete="off" style={{ width: "100%", padding: "12px", borderRadius: 10, border: "1.5px solid #e2e8f0", outline: "none", fontSize: 14, fontWeight: 700, marginTop: 10, background: "#fff", color: "#111" }} />
             <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>12-digit UTR PhonePe / GPay ke History me milta hai.</div>
-
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <button
                 style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: "#16a34a", color: "#fff", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
@@ -2388,29 +2401,23 @@ const loadAdminCoinHistory = async () => {
                   if (proof.length < 6) return notify("Sahi UTR daalo, bahut chhota hai!", "error");
                   try {
                     const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", req.target_id).single();
-                    await supabase.from("profiles").update({ wallet_balance: (prof?.wallet_balance || 0) + 40 }).eq("id", req.target_id);
+                    await supabase.from("profiles").update({ wallet_balance: (prof?.wallet_balance || 0) + Number(req.amount) }).eq("id", req.target_id);
                     await supabase.from("approvals").update({ status: "approved", screenshot_url: proof }).eq("id", req.id);
-                    await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "redeem_paid", coins_change: 0, amount: 40, note: `Redeem Paid ✅ UTR: ${proof}` }]);
-                    try { await supabase.from("notifications").insert([{ user_id: req.target_id, email: req.requested_by, title: "Payment Successfully Sent! ✅", message: `Aapke ₹40 bhej diye gaye hai. UTR No: ${proof}. Wallet check karo!`, type: "redeem_paid", is_read: false }]); } catch(e) {}
+                    await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "redeem_paid", coins_change: 0, amount: Number(req.amount), note: `Redeem Paid ✅ UTR: ${proof}` }]);
+                    try { await supabase.from("notifications").insert([{ user_id: req.target_id, email: req.requested_by, title: "Payment Successfully Sent! ✅", message: `Aapke ₹${req.amount} bhej diye gaye hai. UTR No: ${proof}. Wallet check karo!`, type: "redeem_paid", is_read: false }]); } catch(e) {}
                     notify("✅ Payment Done! User ko Notification bhej diya");
                   } catch(e) { notify("Error: " + e.message, "error"); }
                   loadApprovals(); loadAllUsers(); if (typeof loadAdminCoinHistory === "function") loadAdminCoinHistory();
                 }}
               >✅ PAYMENT DONE</button>
-              <button
-                style={{ padding: "12px 14px", borderRadius: 10, border: "none", background: "#f1f5f9", fontWeight: 800, cursor: "pointer" }}
-                onClick={() => {
-                  const box = document.getElementById(`paybox-${req.id}`);
-                  const btns = document.getElementById(`btns-${req.id}`);
-                  if (box) box.style.display = "none";
-                  if (btns) btns.style.display = "flex";
-                }}
-              >Cancel</button>
+              <button style={{ padding: "12px 14px", borderRadius: 10, border: "none", background: "#f1f5f9", fontWeight: 800, cursor: "pointer" }}
+                onClick={() => { const box = document.getElementById(`paybox-${req.id}`); const btns = document.getElementById(`btns-${req.id}`); if (box) box.style.display = "none"; if (btns) btns.style.display = "flex"; }}>Cancel</button>
             </div>
           </div>
         )}
 
-        {!isSuperAdmin && <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 10, fontWeight: 700 }}>Waiting for Super Admin...</div>}
+        {!isSuperAdmin && isRedeem && <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 10, fontWeight: 700 }}>⏳ Waiting for Super Admin Final Decision...</div>}
+        {isSuperAdmin && isRedeem && <div style={{ fontSize: 12, color: "#16a34a", marginTop: 10, fontWeight: 700 }}>👑 Aap Super Admin ho — Final Decision aapka hai.</div>}
       </div>
       );
     })}
