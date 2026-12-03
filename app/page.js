@@ -348,7 +348,8 @@ const [editUpi, setEditUpi] = useState("");
 const [redeemProofs, setRedeemProofs] = useState({});
 const [payingId, setPayingId] = useState(null);
 const [isRedeeming, setIsRedeeming] = useState(false);
-
+const [redeemTab, setRedeemTab] = useState("request");
+const [redeemCoinsInput, setRedeemCoinsInput] = useState(800);
 const handleRedeem = async () => {
   if (isRedeeming) return;
   if (coins < 800) return notify("800 Coins chahiye Redeem ke liye!", "error");
