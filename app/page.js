@@ -2539,156 +2539,188 @@ const loadAdminCoinHistory = async () => {
           </div>
         )}
 
-        {/* ================= USER DASHBOARD MODAL ================= */}
-        {showDashboard && (
-          <div className="bz-modal" onClick={() => setShowDashboard(false)}>
-            <div className="bz-modal-card" style={{ maxWidth: 620 }} onClick={e => e.stopPropagation()}>
-              <div className="bz-drawer-head">
-                <h3>My Dashboard — {user?.name}</h3>
-                <button className="bz-close" onClick={() => setShowDashboard(false)}>✕</button>
+{/* ================= USER DASHBOARD MODAL - STYLISH + UTR ================= */}
+{showDashboard && (
+  <div className="bz-modal" onClick={() => setShowDashboard(false)}>
+    <style>{`
+      @keyframes dashPop { 0% { transform: scale(.92) translateY(20px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+      @keyframes dashShine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+      @keyframes utrGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(22,163,74,.35); } 50% { box-shadow: 0 0 0 6px rgba(22,163,74,0); } }
+      .dash-card { animation: dashPop .35s ease both; }
+      .dash-utr { animation: utrGlow 2s infinite; }
+      .dash-btn-hover { transition: transform .2s, box-shadow .2s !important; }
+      .dash-btn-hover:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 18px rgba(0,0,0,.15) !important; }
+      .dash-btn-hover:active { transform: scale(.97); }
+    `}</style>
+    <div className="bz-modal-card dash-card" style={{ maxWidth: 620 }} onClick={e => e.stopPropagation()}>
+      <div className="bz-drawer-head" style={{ background: "linear-gradient(90deg,#7c3aed,#db2777,#f59e0b)", backgroundSize: "200% 100%", animation: "dashShine 4s linear infinite" }}>
+        <h3>My Dashboard — {user?.name}</h3>
+        <button className="bz-close" onClick={() => { try { new Audio("https://cdn.pixabay.com/audio/2022/03/10/audio_2c8c7b3a6b.mp3").play().catch(()=>{}); } catch(e){} setShowDashboard(false); }}>✕</button>
+      </div>
+      <div style={{ padding: 22 }}>
+        <div style={{ background: "linear-gradient(135deg,#eef2ff,#f5f3ff)", border: "1px solid #c7d2fe", borderRadius: 12, padding: 14, marginBottom: 14 }}>
+          <p style={{ fontSize: 13, color: "#4338ca", lineHeight: 1.6 }}>{dashboardConfig.welcomeMessage}</p>
+          <p style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>{user?.email}</p>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 14 }}>
+          <div className="dash-btn-hover" style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 12, padding: 12, textAlign: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#92400e" }}>COINS</div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: "#f59e0b" }}>{coins}</div>
+            <div style={{ fontSize: 11, color: "#64748b" }}>Total Earned: {totalEarnedCoins}</div>
+          </div>
+          {dashboardConfig.showWallet && (
+            <div className="dash-btn-hover" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 12, textAlign: "center" }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: "#166534" }}>WALLET</div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#16a34a" }}>₹{walletBalance}</div>
+              <div style={{ fontSize: 11, color: "#64748b" }}>Cashback Earned: ₹{totalCashbackEarned}</div>
+            </div>
+          )}
+          <div className="dash-btn-hover" style={{ background: "#eef2ff", border: "1px solid #c7d2fe", borderRadius: 12, padding: 12, textAlign: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#4338ca" }}>PENDING</div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: "#7c3aed" }}>₹{pendingCashback}</div>
+            <div style={{ fontSize: 11, color: "#64748b" }}>Waiting for approval</div>
+          </div>
+        </div>
+
+        {/* ===== REDEEM BOX - YAHI MISSING THA ===== */}
+        <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 14, padding: 14, marginBottom: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div>
+              <b style={{ fontSize: 15 }}>🎁 Redeem Coins</b>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                {coins >= 800
+                  ? "✅ 800 Coins ho gaye! Ab aap Redeem kar sakte ho"
+                  : `${800 - coins} Coins aur chahiye — 800 Coins = ₹40`}
               </div>
-              <div style={{ padding: 22 }}>
-                <div style={{ background: "linear-gradient(135deg,#eef2ff,#f5f3ff)", border: "1px solid #c7d2fe", borderRadius: 12, padding: 14, marginBottom: 14 }}>
-                  <p style={{ fontSize: 13, color: "#4338ca", lineHeight: 1.6 }}>{dashboardConfig.welcomeMessage}</p>
-                  <p style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>{user?.email}</p>
-                </div>
+            </div>
+            <button
+              onClick={() => { setShowEditProfile(true); setEditName(user?.name || ""); setEditPhone(user?.phone || ""); setEditUpi(user?.upi_id || ""); }}
+              style={{ background: "#fff", border: "1px solid #e2e8f0", padding: "8px 12px", borderRadius: 10, fontWeight: 800, fontSize: 12, cursor: "pointer" }}
+            >
+              ✏️ Edit Profile
+            </button>
+          </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 14 }}>
-                  <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 12, padding: 12, textAlign: "center" }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: "#92400e" }}>COINS</div>
-                    <div style={{ fontSize: 22, fontWeight: 900, color: "#f59e0b" }}>{coins}</div>
-                    <div style={{ fontSize: 11, color: "#64748b" }}>Total Earned: {totalEarnedCoins}</div>
-                  </div>
-                  {dashboardConfig.showWallet && (
-                    <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 12, textAlign: "center" }}>
-                      <div style={{ fontSize: 11, fontWeight: 800, color: "#166534" }}>WALLET</div>
-                      <div style={{ fontSize: 22, fontWeight: 900, color: "#16a34a" }}>₹{walletBalance}</div>
-                      <div style={{ fontSize: 11, color: "#64748b" }}>Cashback Earned: ₹{totalCashbackEarned}</div>
-                    </div>
-                  )}
-                  <div style={{ background: "#eef2ff", border: "1px solid #c7d2fe", borderRadius: 12, padding: 12, textAlign: "center" }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: "#4338ca" }}>PENDING</div>
-                    <div style={{ fontSize: 22, fontWeight: 900, color: "#7c3aed" }}>₹{pendingCashback}</div>
-                    <div style={{ fontSize: 11, color: "#64748b" }}>Waiting for approval</div>
-                  </div>
-                </div>
+          {coins >= 800 ? (
+            <button
+              className="dash-btn-hover"
+              onClick={() => { try { new Audio("https://cdn.pixabay.com/audio/2022/03/10/audio_2c8c7b3a6b.mp3").play().catch(()=>{}); } catch(e){} handleRedeem(); }}
+              style={{ width: "100%", marginTop: 12, background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none", cursor: "pointer" }}
+            >
+              🎉 REDEEM ₹40 — 800 Coins
+            </button>
+          ) : (
+            <button
+              disabled
+              style={{ width: "100%", marginTop: 12, background: "#e2e8f0", color: "#94a3b8", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none" }}
+            >
+              🔒 REDEEM — {800 - coins} Coins Bache Hai
+            </button>
+          )}
+          <div style={{ fontSize: 11, color: "#94a3b8", textAlign: "center", marginTop: 6 }}>
+            Redeem pe 800 Coins katenge, ₹40 Admin Approval ke baad Wallet me aayega
+          </div>
+        </div>
 
-                {/* ===== REDEEM BOX - YAHI MISSING THA ===== */}
-                <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 14, padding: 14, marginBottom: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <div>
-                      <b style={{ fontSize: 15 }}>🎁 Redeem Coins</b>
-                      <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                        {coins >= 800
-                          ? "✅ 800 Coins ho gaye! Ab aap Redeem kar sakte ho"
-                          : `${800 - coins} Coins aur chahiye — 800 Coins = ₹40`}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => { setShowEditProfile(true); setEditName(user?.name || ""); setEditPhone(user?.phone || ""); setEditUpi(user?.upi_id || ""); }}
-                      style={{ background: "#fff", border: "1px solid #e2e8f0", padding: "8px 12px", borderRadius: 10, fontWeight: 800, fontSize: 12 }}
-                    >
-                      ✏️ Edit Profile
-                    </button>
-                  </div>
+        {/* Daily Advance Quiz - Earn more coins */}
+        <a href="/quiz" style={{ display: "block", background: "linear-gradient(135deg,#0f172a,#1e3a8a)", color: "#fff", padding: 16, borderRadius: 16, textDecoration: "none", marginBottom: 12, boxShadow: "0 8px 20px rgba(30,58,138,.18)", transition: "transform .2s, box-shadow .2s" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 12px 26px rgba(30,58,138,.25)"; }} onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(30,58,138,.18)"; }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <div><b style={{ fontSize: 16 }}>🎯 Daily Advance Quiz</b><div style={{ fontSize: 12, opacity: .8, marginTop: 4 }}>10 Questions • 10 Min • 70%+ = +10 Coins</div></div>
+            <span style={{ background: "#fde047", color: "#000", padding: "8px 14px", borderRadius: 999, fontWeight: 900, fontSize: 12, flexShrink: 0 }}>Play →</span>
+          </div>
+        </a>
+        {/* 🔥 Dashboard shortcuts - Profile + Opinion Poll */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0" }}>
+          <button className="dash-btn-hover" onClick={() => window.location.href = "/profile"} style={{ background: "#eef2ff", border: "1px solid #ddd6fe", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>👤 My Profile</button>
+          <div>{renderLivePollNotification()}<button className="dash-btn-hover" onClick={() => window.location.href = "/polls"} style={{ background: "#fefce8", border: "1px solid #fde68a", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13, width: "100%", cursor: "pointer" }}>📊 Opinion Poll</button></div>
+        </div>
 
-                  {coins >= 800 ? (
-                    <button
-                      onClick={handleRedeem}
-                      style={{ width: "100%", marginTop: 12, background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none", cursor: "pointer" }}
-                    >
-                      🎉 REDEEM ₹40 — 800 Coins
-                    </button>
-                  ) : (
-                    <button
-                      disabled
-                      style={{ width: "100%", marginTop: 12, background: "#e2e8f0", color: "#94a3b8", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none" }}
-                    >
-                      🔒 REDEEM — {800 - coins} Coins Bache Hai
-                    </button>
-                  )}
-                  <div style={{ fontSize: 11, color: "#94a3b8", textAlign: "center", marginTop: 6 }}>
-                    Redeem pe 800 Coins katenge, ₹40 Admin Approval ke baad Wallet me aayega
-                  </div>
-                </div>
-
-                {/* Daily Advance Quiz - Earn more coins */}
-                <a href="/quiz" style={{ display: "block", background: "linear-gradient(135deg,#0f172a,#1e3a8a)", color: "#fff", padding: 16, borderRadius: 16, textDecoration: "none", marginBottom: 12, boxShadow: "0 8px 20px rgba(30,58,138,.18)", transition: "transform .2s, box-shadow .2s" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 12px 26px rgba(30,58,138,.25)"; }} onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(30,58,138,.18)"; }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                    <div><b style={{ fontSize: 16 }}>🎯 Daily Advance Quiz</b><div style={{ fontSize: 12, opacity: .8, marginTop: 4 }}>10 Questions • 10 Min • 70%+ = +10 Coins</div></div>
-                    <span style={{ background: "#fde047", color: "#000", padding: "8px 14px", borderRadius: 999, fontWeight: 900, fontSize: 12, flexShrink: 0 }}>Play →</span>
-                  </div>
-                </a>
-                {/* 🔥 Dashboard shortcuts - Profile + Opinion Poll */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0" }}>
-                  <button onClick={() => window.location.href = "/profile"} style={{ background: "#eef2ff", border: "1px solid #ddd6fe", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13 }}>👤 My Profile</button>
-                  <div>{renderLivePollNotification()}<button onClick={() => window.location.href = "/polls"} style={{ background: "#fefce8", border: "1px solid #fde68a", borderRadius: 12, padding: 10, fontWeight: 800, fontSize: 13, width: "100%" }}>📊 Opinion Poll</button></div>
-                </div>
-
-                {dashboardConfig.showLevel && (
-                  <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 14 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                      <b style={{ fontSize: 14 }}>Your Level: {userLevel}</b>
-                      {nextLevelCoins ? <span style={{ fontSize: 12, color: "#64748b" }}>{nextLevelCoins - coins} coins to next level</span> : <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 800 }}>Max Level Reached</span>}
-                    </div>
-                    <div style={{ background: "#f1f5f9", borderRadius: 999, height: 10, overflow: "hidden", marginTop: 10 }}>
-                      <div style={{ width: `${progressToNext}%`, height: "100%", background: "linear-gradient(90deg,#6366f1,#a855f7,#ec4899)", transition: "width .4s" }} />
-                    </div>
-                    <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
-                      <button className="bz-primary" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={() => { setShowDashboard(false); setShowCoinShop(true); }}>Claim / Redeem Coins</button>
-                      <button className="bz-ghost" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={() => { loadCoinHistory(); loadCashbackHistory(); }}>Refresh</button>
-                    </div>
-                  </div>
-                )}
-
-                {dashboardConfig.showCashback && (
-                  <div style={{ marginBottom: 14 }}>
-                    <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Cashback Requests</h4>
-                    {cashbackHistory.length === 0 ? (
-                      <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No cashback request yet. Shop from BAZARU link, enter Order ID and redeem coins.</p>
-                    ) : (
-                      <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
-                        {cashbackHistory.map(h => (
-                          <div key={h.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "10px 12px", background: "#f8fafc", borderRadius: 10, fontSize: 12, flexWrap: "wrap" }}>
-                            <span>Order: <b>{h.target_email}</b> • ₹{h.amount}</span>
-                            <span style={{ fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: h.status === 'approved' ? "#dcfce7" : h.status === 'rejected' ? "#fee2e2" : "#fef3c7", color: h.status === 'approved' ? "#16a34a" : h.status === 'rejected' ? "#dc2626" : "#92400e" }}>{h.status.toUpperCase()}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {dashboardConfig.showCoinHistory && (
-                  <div>
-                    <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Coin History — Full Record</h4>
-                    {coinHistory.length === 0 ? (
-                      <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No coin activity yet. Claim daily +10 coins to start.</p>
-                    ) : (
-                      <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
-                        {coinHistory.map(h => (
-                          <div key={h.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "10px 12px", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, fontSize: 12, flexWrap: "wrap" }}>
-                            <div style={{ flex: 1, minWidth: 160 }}>
-                              <b style={{ textTransform: "capitalize" }}>{h.type.replace(/_/g, " ")}</b>
-                              {h.note && <div style={{ color: "#64748b", marginTop: 2, lineHeight: 1.5 }}>{h.note}</div>}
-                              {h.order_id && <div style={{ color: "#64748b", marginTop: 2 }}>Order ID: {h.order_id}</div>}
-                              <div style={{ color: "#94a3b8", marginTop: 2 }}>{h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : "-"}</div>
-                            </div>
-                            <div style={{ textAlign: "right" }}>
-                              <div style={{ fontWeight: 900, color: (h.coins_change || 0) >= 0 ? "#16a34a" : "#dc2626" }}>{(h.coins_change || 0) >= 0 ? "+" : ""}{h.coins_change} Coins</div>
-                              {h.amount > 0 && <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 800 }}>₹{h.amount} Cashback</div>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-                <button className="bz-ghost" style={{ width: "100%", marginTop: 14 }} onClick={() => setShowDashboard(false)}>Close Dashboard</button>
-              </div>
+        {dashboardConfig.showLevel && (
+          <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+              <b style={{ fontSize: 14 }}>Your Level: {userLevel}</b>
+              {nextLevelCoins ? <span style={{ fontSize: 12, color: "#64748b" }}>{nextLevelCoins - coins} coins to next level</span> : <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 800 }}>Max Level Reached</span>}
+            </div>
+            <div style={{ background: "#f1f5f9", borderRadius: 999, height: 10, overflow: "hidden", marginTop: 10 }}>
+              <div style={{ width: `${progressToNext}%`, height: "100%", background: "linear-gradient(90deg,#6366f1,#a855f7,#ec4899)", transition: "width .4s" }} />
+            </div>
+            <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
+              <button className="bz-primary dash-btn-hover" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={() => { setShowDashboard(false); setShowCoinShop(true); }}>Claim / Redeem Coins</button>
+              <button className="bz-ghost dash-btn-hover" style={{ flex: 1, padding: "10px", fontSize: 12 }} onClick={() => { loadCoinHistory(); loadCashbackHistory(); }}>Refresh</button>
             </div>
           </div>
         )}
+
+        {dashboardConfig.showCashback && (
+          <div style={{ marginBottom: 14 }}>
+            <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Cashback Requests</h4>
+            {cashbackHistory.length === 0 ? (
+              <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No cashback request yet. Shop from BAZARU link, enter Order ID and redeem coins.</p>
+            ) : (
+              <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+                {cashbackHistory.map(h => (
+                  <div key={h.id} style={{ padding: "10px 12px", background: h.status === 'approved' && Number(h.amount) === 40 && h.screenshot_url ? "#f0fdf4" : "#f8fafc", border: h.status === 'approved' && Number(h.amount) === 40 && h.screenshot_url ? "1px solid #bbf7d0" : "1px solid #f1f5f9", borderRadius: 10, fontSize: 12 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                      <span>Order: <b>{h.target_email}</b> • ₹{h.amount}</span>
+                      <span style={{ fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: h.status === 'approved' ? "#dcfce7" : h.status === 'rejected' ? "#fee2e2" : "#fef3c7", color: h.status === 'approved' ? "#16a34a" : h.status === 'rejected' ? "#dc2626" : "#92400e" }}>{h.status.toUpperCase()}</span>
+                    </div>
+                    {/* ✅ UTR BOX - Redeem Approved me hi dikhega */}
+                    {h.status === 'approved' && Number(h.amount) === 40 && h.screenshot_url && (
+                      <div className="dash-utr" style={{ marginTop: 8, background: "#fff", border: "1px solid #bbf7d0", borderRadius: 8, padding: "8px 10px" }}>
+                        <div style={{ color: "#16a34a", fontWeight: 900, fontSize: 12 }}>✅ Payment Successfully Sent!</div>
+                        <div style={{ color: "#334155", marginTop: 2, fontSize: 12 }}>UTR No: <b style={{ fontSize: 13, letterSpacing: 0.5 }}>{h.screenshot_url}</b></div>
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>₹40 aapke Wallet me aa gaya hai. UTR ko copy karke rakh lo.</div>
+                        <button onClick={() => { try { navigator.clipboard.writeText(h.screenshot_url); notify("UTR Copy ho gaya ✅"); } catch(e){} }} style={{ marginTop: 6, background: "#16a34a", color: "#fff", border: "none", borderRadius: 7, padding: "5px 10px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>📋 Copy UTR</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {dashboardConfig.showCoinHistory && (
+          <div>
+            <h4 style={{ fontSize: 14, fontWeight: 800, marginBottom: 8 }}>Coin History — Full Record</h4>
+            {coinHistory.length === 0 ? (
+              <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 12, borderRadius: 10, textAlign: "center" }}>No coin activity yet. Claim daily +10 coins to start.</p>
+            ) : (
+              <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+                {coinHistory.map(h => {
+                  const isPaid = h.type === "redeem_paid";
+                  const label = isPaid ? "💰 Redeem Paid ✅" : h.type === "refund" ? "↩️ Refund" : h.type === "redeem" ? "💰 Redeem" : h.type.replace(/_/g, " ");
+                  return (
+                  <div key={h.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "10px 12px", background: isPaid ? "#f0fdf4" : "#fff", border: isPaid ? "1.5px solid #bbf7d0" : "1px solid #e2e8f0", borderRadius: 10, fontSize: 12, flexWrap: "wrap" }}>
+                    <div style={{ flex: 1, minWidth: 160 }}>
+                      <b style={{ textTransform: "capitalize" }}>{label}</b>
+                      {h.note && <div style={{ color: "#64748b", marginTop: 2, lineHeight: 1.5, wordBreak: "break-all" }}>{h.note}</div>}
+                      {isPaid && h.note && h.note.includes("UTR") && (
+                        <div style={{ marginTop: 6, background: "#fff", border: "1px solid #bbf7d0", borderRadius: 7, padding: "6px 8px", fontSize: 11 }}>
+                          <span style={{ color: "#16a34a", fontWeight: 900 }}>✅ Payment Sent • </span>
+                          <span style={{ color: "#334155" }}>UTR: <b>{h.note.split("UTR")[1].replace(":","").replace("No:","").trim()}</b></span>
+                        </div>
+                      )}
+                      {h.order_id && <div style={{ color: "#64748b", marginTop: 2 }}>Order ID: {h.order_id}</div>}
+                      <div style={{ color: "#94a3b8", marginTop: 2 }}>{h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : "-"}</div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontWeight: 900, color: (h.coins_change || 0) >= 0 ? "#16a34a" : "#dc2626" }}>{(h.coins_change || 0) >= 0 ? "+" : ""}{h.coins_change} Coins</div>
+                      {h.amount > 0 && <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 800 }}>₹{h.amount} Cashback</div>}
+                    </div>
+                  </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        <button className="bz-ghost dash-btn-hover" style={{ width: "100%", marginTop: 14 }} onClick={() => setShowDashboard(false)}>Close Dashboard</button>
+      </div>
+    </div>
+  </div>
+)}
 
 {showEditProfile && (
   <div className="bz-modal">
@@ -2699,8 +2731,8 @@ const loadAdminCoinHistory = async () => {
       <input className="bz-input" placeholder="Phone - 9876543210" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} style={{ marginBottom: 10 }} />
       <input className="bz-input" placeholder="UPI ID - name@okhdfc" value={editUpi} onChange={(e) => setEditUpi(e.target.value)} style={{ marginBottom: 14 }} />
       <div style={{ display: "flex", gap: 10 }}>
-        <button className="bz-primary" style={{ flex: 1 }} onClick={handleSaveProfile}>Save Profile</button>
-        <button className="bz-ghost" onClick={() => setShowEditProfile(false)}>Cancel</button>
+        <button className="bz-primary dash-btn-hover" style={{ flex: 1 }} onClick={handleSaveProfile}>Save Profile</button>
+        <button className="bz-ghost dash-btn-hover" onClick={() => setShowEditProfile(false)}>Cancel</button>
       </div>
     </div>
   </div>
