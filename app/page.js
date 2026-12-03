@@ -2538,8 +2538,7 @@ const loadAdminCoinHistory = async () => {
             </div>
           </div>
         )}
-
-{/* ================= USER DASHBOARD MODAL - STYLISH + UTR ================= */}
+{/* ================= USER DASHBOARD MODAL - STYLISH + UTR + REDEEM RECORDS + EDITABLE REDEEM ================= */}
 {showDashboard && (
   <div className="bz-modal" onClick={() => setShowDashboard(false)}>
     <style>{`
@@ -2583,15 +2582,13 @@ const loadAdminCoinHistory = async () => {
           </div>
         </div>
 
-        {/* ===== REDEEM BOX - YAHI MISSING THA ===== */}
+        {/* ===== REDEEM BOX - EDITABLE - MIN 800 LOCK ===== */}
         <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 14, padding: 14, marginBottom: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div>
               <b style={{ fontSize: 15 }}>🎁 Redeem Coins</b>
               <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                {coins >= 800
-                  ? "✅ 800 Coins ho gaye! Ab aap Redeem kar sakte ho"
-                  : `${800 - coins} Coins aur chahiye — 800 Coins = ₹40`}
+                Aapke paas <b style={{ color: "#f59e0b" }}>{coins} Coins</b> hai • 20 Coins = ₹1 • Min 800 Coins
               </div>
             </div>
             <button
@@ -2602,24 +2599,64 @@ const loadAdminCoinHistory = async () => {
             </button>
           </div>
 
-          {coins >= 800 ? (
-            <button
-              className="dash-btn-hover"
-              onClick={() => { try { new Audio("https://cdn.pixabay.com/audio/2022/03/10/audio_2c8c7b3a6b.mp3").play().catch(()=>{}); } catch(e){} handleRedeem(); }}
-              style={{ width: "100%", marginTop: 12, background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none", cursor: "pointer" }}
-            >
-              🎉 REDEEM ₹40 — 800 Coins
+          {/* COINS LIKHNE WALA BOX - 800 SE NEECHE LOCK */}
+          <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "stretch" }}>
+            <div style={{ flex: 1, background: "#fff", border: "1.5px solid #bbf7d0", borderRadius: 12, padding: "8px 12px" }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: "#166534" }}>KITNE COINS REDEEM KARNE HAI? (MIN 800)</div>
+              <input
+                type="number" min="800" max={coins}
+                value={redeemCoinsInput}
+                onChange={e => {
+                  const v = e.target.value;
+                  if (v === "") return setRedeemCoinsInput("");
+                  const n = Number(v);
+                  if (n > coins) return setRedeemCoinsInput(coins);
+                  setRedeemCoinsInput(v);
+                }}
+                onBlur={() => {
+                  // Box se hat-te hi agar 800 se kam hai to auto 800 kar do - Type hi nahi hoga neeche
+                  if (redeemCoinsInput === "" || Number(redeemCoinsInput) < 800) setRedeemCoinsInput(800);
+                }}
+                placeholder="Ex: 910"
+                style={{ width: "100%", border: "none", outline: "none", fontSize: 22, fontWeight: 900, color: "#111", background: "transparent", padding: "2px 0" }}
+              />
+              {Number(redeemCoinsInput) < 800 && redeemCoinsInput !== "" && (
+                <div style={{ fontSize: 11, color: "#dc2626", fontWeight: 800 }}>⚠️ Min 800 Coins chahiye! 800 se neeche Redeem nahi hoga.</div>
+              )}
+            </div>
+            <div style={{ width: 110, background: "#111827", borderRadius: 12, padding: "10px", textAlign: "center", color: "#fff", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+              <div style={{ fontSize: 11, opacity: 0.7 }}>MILEGA</div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#4ade80" }}>₹{Math.floor(Number(redeemCoinsInput || 0) / 20)}</div>
+              <div style={{ fontSize: 10, opacity: 0.7 }}>{redeemCoinsInput || 0} Coins</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+            {[800, 1000, 1500].map(v => (
+              <button key={v} onClick={() => setRedeemCoinsInput(v)} style={{ flex: 1, padding: "7px", borderRadius: 8, border: "1px solid #bbf7d0", background: Number(redeemCoinsInput) === v ? "#16a34a" : "#fff", color: Number(redeemCoinsInput) === v ? "#fff" : "#166534", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>{v} Coins</button>
+            ))}
+            <button onClick={() => setRedeemCoinsInput(coins)} style={{ flex: 1, padding: "7px", borderRadius: 8, border: "1px solid #fde68a", background: "#fef3c7", color: "#92400e", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>MAX ({coins})</button>
+          </div>
+
+          {redeemCoinsInput === "" || Number(redeemCoinsInput) < 800 ? (
+            <button disabled style={{ width: "100%", marginTop: 12, background: "#e2e8f0", color: "#94a3b8", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none" }}>
+              🔒 REDEEM — Min 800 Coins Chahiye
+            </button>
+          ) : Number(redeemCoinsInput) > coins ? (
+            <button disabled style={{ width: "100%", marginTop: 12, background: "#fee2e2", color: "#dc2626", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none" }}>
+              ⚠️ Itne Coins Hai Hi Nahi! Aapke paas {coins} hai
             </button>
           ) : (
             <button
-              disabled
-              style={{ width: "100%", marginTop: 12, background: "#e2e8f0", color: "#94a3b8", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none" }}
+              className="dash-btn-hover"
+              onClick={() => { try { new Audio("https://cdn.pixabay.com/audio/2022/03/10/audio_2c8c7b3a6b.mp3").play().catch(()=>{}); } catch(e){} handleRedeemCustom(Number(redeemCoinsInput)); }}
+              style={{ width: "100%", marginTop: 12, background: "linear-gradient(135deg,#16a34a,#15803d)", color: "#fff", padding: "13px", borderRadius: 12, fontWeight: 900, fontSize: 14, border: "none", cursor: "pointer" }}
             >
-              🔒 REDEEM — {800 - coins} Coins Bache Hai
+              🎉 REDEEM ₹{Math.floor(Number(redeemCoinsInput) / 20)} — {redeemCoinsInput} Coins
             </button>
           )}
           <div style={{ fontSize: 11, color: "#94a3b8", textAlign: "center", marginTop: 6 }}>
-            Redeem pe 800 Coins katenge, ₹40 Admin Approval ke baad Wallet me aayega
+            Redeem pe utne hi Coins katenge jitne aapne likhe hai, ₹ Admin Approval ke baad Wallet me aayega
           </div>
         </div>
 
@@ -2660,17 +2697,16 @@ const loadAdminCoinHistory = async () => {
             ) : (
               <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                 {cashbackHistory.map(h => (
-                  <div key={h.id} style={{ padding: "10px 12px", background: h.status === 'approved' && Number(h.amount) === 40 && h.screenshot_url ? "#f0fdf4" : "#f8fafc", border: h.status === 'approved' && Number(h.amount) === 40 && h.screenshot_url ? "1px solid #bbf7d0" : "1px solid #f1f5f9", borderRadius: 10, fontSize: 12 }}>
+                  <div key={h.id} style={{ padding: "10px 12px", background: h.status === 'approved' && h.screenshot_url ? "#f0fdf4" : "#f8fafc", border: h.status === 'approved' && h.screenshot_url ? "1px solid #bbf7d0" : "1px solid #f1f5f9", borderRadius: 10, fontSize: 12 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                       <span>Order: <b>{h.target_email}</b> • ₹{h.amount}</span>
                       <span style={{ fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: h.status === 'approved' ? "#dcfce7" : h.status === 'rejected' ? "#fee2e2" : "#fef3c7", color: h.status === 'approved' ? "#16a34a" : h.status === 'rejected' ? "#dc2626" : "#92400e" }}>{h.status.toUpperCase()}</span>
                     </div>
-                    {/* ✅ UTR BOX - Redeem Approved me hi dikhega */}
-                    {h.status === 'approved' && Number(h.amount) === 40 && h.screenshot_url && (
+                    {h.status === 'approved' && h.screenshot_url && (
                       <div className="dash-utr" style={{ marginTop: 8, background: "#fff", border: "1px solid #bbf7d0", borderRadius: 8, padding: "8px 10px" }}>
                         <div style={{ color: "#16a34a", fontWeight: 900, fontSize: 12 }}>✅ Payment Successfully Sent!</div>
                         <div style={{ color: "#334155", marginTop: 2, fontSize: 12 }}>UTR No: <b style={{ fontSize: 13, letterSpacing: 0.5 }}>{h.screenshot_url}</b></div>
-                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>₹40 aapke Wallet me aa gaya hai. UTR ko copy karke rakh lo.</div>
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>₹{h.amount} aapke Wallet me aa gaya hai. UTR ko copy karke rakh lo.</div>
                         <button onClick={() => { try { navigator.clipboard.writeText(h.screenshot_url); notify("UTR Copy ho gaya ✅"); } catch(e){} }} style={{ marginTop: 6, background: "#16a34a", color: "#fff", border: "none", borderRadius: 7, padding: "5px 10px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>📋 Copy UTR</button>
                       </div>
                     )}
@@ -2680,6 +2716,54 @@ const loadAdminCoinHistory = async () => {
             )}
           </div>
         )}
+
+        {/* ===== REDEEM RECORDS - 3 TABS - NAYA ===== */}
+        <div style={{ marginBottom: 14, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <h4 style={{ fontSize: 14, fontWeight: 900 }}>🎁 Redeem Records</h4>
+            <span style={{ fontSize: 11, background: "#f1f5f9", padding: "4px 9px", borderRadius: 20, fontWeight: 800 }}>
+              Total Redeem: {coinHistory.filter(h => h.type === "redeem" || h.type === "redeem_paid" || h.type === "refund").length}
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+            {[
+              { id: "request", label: `📩 Request (${cashbackHistory.filter(h => h.status === "pending").length})`, bg: "#fef3c7", color: "#92400e", border: "#fde68a" },
+              { id: "reject", label: `❌ Reject (${cashbackHistory.filter(h => h.status === "rejected").length})`, bg: "#fee2e2", color: "#dc2626", border: "#fecaca" },
+              { id: "success", label: `✅ Success (${cashbackHistory.filter(h => h.status === "approved").length})`, bg: "#dcfce7", color: "#16a34a", border: "#bbf7d0" },
+            ].map(t => (
+              <button key={t.id} onClick={() => { try { new Audio("https://cdn.pixabay.com/audio/2022/03/10/audio_2c8c7b3a6b.mp3").play().catch(()=>{}); } catch(e){} setRedeemTab(t.id); }}
+                style={{ flex: 1, padding: "9px 6px", borderRadius: 10, fontSize: 12, fontWeight: 900, cursor: "pointer", background: redeemTab === t.id ? t.bg : "#f8fafc", color: redeemTab === t.id ? t.color : "#64748b", border: redeemTab === t.id ? `1.5px solid ${t.border}` : "1px solid #e2e8f0", transform: redeemTab === t.id ? "scale(1.03)" : "scale(1)", transition: "all .2s" }}>{t.label}</button>
+            ))}
+          </div>
+          <div style={{ marginTop: 10, maxHeight: 200, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+            {cashbackHistory.filter(h => redeemTab === "request" ? h.status === "pending" : redeemTab === "reject" ? h.status === "rejected" : h.status === "approved").length === 0 ? (
+              <p style={{ fontSize: 12, color: "#94a3b8", background: "#f8fafc", padding: 14, borderRadius: 10, textAlign: "center" }}>
+                {redeemTab === "request" ? "📩 Koi Redeem Request pending nahi hai." : redeemTab === "reject" ? "❌ Koi Redeem Reject nahi hua. Good!" : "✅ Abhi tak koi Redeem Success nahi hua. 800+ Coins karke Redeem karo!"}
+              </p>
+            ) : cashbackHistory.filter(h => redeemTab === "request" ? h.status === "pending" : redeemTab === "reject" ? h.status === "rejected" : h.status === "approved").map(h => (
+              <div key={h.id} style={{ border: redeemTab === "success" ? "1.5px solid #bbf7d0" : redeemTab === "reject" ? "1px solid #fecaca" : "1px solid #fde68a", background: redeemTab === "success" ? "#f0fdf4" : redeemTab === "reject" ? "#fef2f2" : "#fffbeb", borderRadius: 12, padding: 11 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <div style={{ fontSize: 12 }}>
+                    <b>{redeemTab === "request" ? "📩 Redeem Request" : redeemTab === "reject" ? "❌ Redeem Rejected" : "✅ Redeem Success"}</b>
+                    <div style={{ color: "#64748b", marginTop: 2 }}>₹{h.amount} • {h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : ""}</div>
+                  </div>
+                  <span style={{ fontSize: 11, fontWeight: 900, padding: "4px 9px", borderRadius: 20, background: redeemTab === "success" ? "#16a34a" : redeemTab === "reject" ? "#dc2626" : "#f59e0b", color: "#fff" }}>{redeemTab === "request" ? "PENDING" : redeemTab === "reject" ? "REJECTED" : "PAID"}</span>
+                </div>
+                {redeemTab === "reject" && (
+                  <div style={{ marginTop: 7, fontSize: 12, background: "#fff", border: "1px solid #fecaca", borderRadius: 8, padding: "7px 10px" }}>↩️ Coins wapas mil gaye hai. Dobara Redeem kar sakte ho.</div>
+                )}
+                {redeemTab === "success" && h.screenshot_url && (
+                  <div style={{ marginTop: 7, background: "#fff", border: "1px solid #bbf7d0", borderRadius: 8, padding: "8px 10px", fontSize: 12 }}>
+                    <div style={{ color: "#16a34a", fontWeight: 900 }}>✅ Payment Successfully Sent!</div>
+                    <div style={{ marginTop: 2 }}>UTR No: <b style={{ fontSize: 13 }}>{h.screenshot_url}</b></div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>₹{h.amount} Wallet me aa gaya hai.</div>
+                    <button onClick={() => { try { navigator.clipboard.writeText(h.screenshot_url); notify("UTR Copy ho gaya ✅"); } catch(e){} }} style={{ marginTop: 6, background: "#16a34a", color: "#fff", border: "none", borderRadius: 7, padding: "5px 10px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>📋 Copy UTR</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
 
         {dashboardConfig.showCoinHistory && (
           <div>
@@ -2737,6 +2821,7 @@ const loadAdminCoinHistory = async () => {
     </div>
   </div>
 )}
+
         {/* ================= EDIT PRODUCT MODAL - 16 Categories ================= */}
         {editingProduct && (
           <div className="bz-modal" onClick={() => setEditingProduct(null)}>
