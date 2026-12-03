@@ -351,22 +351,30 @@ const [isRedeeming, setIsRedeeming] = useState(false);
 const [redeemTab, setRedeemTab] = useState("request");
 const [redeemCoinsInput, setRedeemCoinsInput] = useState(800);
 const handleRedeem = async () => {
+  // Purana button ab Custom wale ko hi bulayega - taaki dono ek jaisa kaam kare
+  return handleRedeemCustom(800);
+};
+
+const handleRedeemCustom = async (redeemCoins) => {
+  const amt = Math.floor(redeemCoins / 20);
   if (isRedeeming) return;
-  if (coins < 800) return notify("800 Coins chahiye Redeem ke liye!", "error");
-  if (!confirm("800 Coins Redeem karke ₹40 lena hai?")) return;
+  if (!redeemCoins || redeemCoins < 800) return notify("Min 800 Coins chahiye!", "error");
+  if (redeemCoins > coins) return notify(`Aapke paas sirf ${coins} Coins hai!`, "error");
+  if (!confirm(`${redeemCoins} Coins = ₹${amt} Redeem karna hai?`)) return;
 
   setIsRedeeming(true);
-  const newCoins = coins - 800;
+  const newCoins = coins - redeemCoins;
   const { error } = await supabase.from("profiles").update({ coins: newCoins }).eq("id", user.id);
   if (error) { setIsRedeeming(false); return notify("Redeem Failed: " + error.message, "error"); }
 
-  await supabase.from("coin_history").insert([{ user_id: user.id, email: user.email, type: "redeem", coins_change: -800, amount: 40, note: "Redeem Request: 800 Coins -> Rs.40" }]);
-  await supabase.from("approvals").insert([{ type: "cashback", requested_by: user.email, target_email: user.email, target_id: user.id, amount: 40, status: "pending" }]);
+  await supabase.from("coin_history").insert([{ user_id: user.id, email: user.email, type: "redeem", coins_change: -redeemCoins, amount: amt, note: `Redeem Request: ${redeemCoins} Coins -> Rs.${amt}` }]);
+  await supabase.from("approvals").insert([{ type: "cashback", requested_by: user.email, target_email: user.email, target_id: user.id, amount: amt, status: "pending" }]);
 
-  setCoins(0);
+  setCoins(newCoins); // ✅ Pehle yahan 0 tha - ab sahi Coins bachenge
+  setRedeemCoinsInput(800);
   setIsRedeeming(false);
-  notify("Redeem Request Sent! 800 Coins kat gaye, ₹40 Pending me aa gaya 🎉");
-  loadCoinHistory();
+  notify(`Redeem Request Sent! ${redeemCoins} Coins kat gaye, ₹${amt} Pending me aa gaya 🎉`);
+  loadCoinHistory(); loadCashbackHistory();
 };
 
 const handleSaveProfile = async () => {
