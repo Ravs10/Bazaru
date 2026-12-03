@@ -1934,34 +1934,46 @@ const loadAdminCoinHistory = async () => {
                       </div>
                     )}
 
-                    {/* === LEVEL 2: COIN HISTORY TAB (Admin) === */}
-                    {adminTab === "coins" && (
-                      <div>
-                        <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
-                          <input className="bz-input" style={{ flex: 1, minWidth: 160 }} value={coinHistorySearch} onChange={e => setCoinHistorySearch(e.target.value)} placeholder="Search by email / type / order id..." />
-                          <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12 }} onClick={loadAdminCoinHistory}>Refresh</button>
-                          <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12, background: "#dcfce7", color: "#16a34a" }} onClick={exportCoinsCSV}>📥 Export</button>
-                        </div>
-                        <p style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>Kis user ne kab claim / redeem / admin adjust kiya — sab kuch. Total: {adminCoinHistory.filter(h => !coinHistorySearch.trim() || `${h.email} ${h.type} ${h.order_id} ${h.note}`.toLowerCase().includes(coinHistorySearch.toLowerCase())).length} records</p>
-                        <div style={{ maxHeight: 380, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
-                          {adminCoinHistory.filter(h => !coinHistorySearch.trim() || `${h.email} ${h.type} ${h.order_id} ${h.note}`.toLowerCase().includes(coinHistorySearch.toLowerCase())).map(h => (
-                            <div key={h.id} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, background: "#fff", display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                              <div style={{ flex: 1, minWidth: 160 }}>
-                                <b style={{ fontSize: 13 }}>{h.email}</b>
-                                <div style={{ fontSize: 12, color: "#334155", marginTop: 2, textTransform: "capitalize" }}>{(h.type || "").replace(/_/g, " ")} {h.order_id ? `• Order: ${h.order_id}` : ""}</div>
-                                {h.note && <div style={{ fontSize: 12, color: "#64748b", marginTop: 2, lineHeight: 1.5 }}>{h.note}</div>}
-                                <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : "-"}</div>
-                              </div>
-                              <div style={{ textAlign: "right" }}>
-                                <div style={{ fontWeight: 900, fontSize: 14, color: (h.coins_change || 0) >= 0 ? "#16a34a" : "#dc2626" }}>{(h.coins_change || 0) >= 0 ? "+" : ""}{h.coins_change} Coins</div>
-                                {h.amount > 0 && <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 800 }}>₹{h.amount}</div>}
-                              </div>
-                            </div>
-                          ))}
-                          {adminCoinHistory.length === 0 && <p style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: 20 }}>No coin history yet. User jab claim / redeem karega, yaha dikhega.</p>}
-                        </div>
-                      </div>
-                    )}
+                    {/* === LEVEL 2: COIN HISTORY TAB (Admin) - UTR BOX KE SAATH === */}
+{adminTab === "coins" && (
+  <div>
+    <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+      <input className="bz-input" style={{ flex: 1, minWidth: 160 }} value={coinHistorySearch} onChange={e => setCoinHistorySearch(e.target.value)} placeholder="Search by email / type / order id / UTR..." />
+      <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12 }} onClick={loadAdminCoinHistory}>Refresh</button>
+      <button className="bz-ghost" style={{ padding: "9px 14px", fontSize: 12, background: "#dcfce7", color: "#16a34a" }} onClick={exportCoinsCSV}>📥 Export</button>
+    </div>
+    <p style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>Kis user ne kab claim / redeem / admin adjust kiya — sab kuch. Total: {adminCoinHistory.filter(h => !coinHistorySearch.trim() || `${h.email} ${h.type} ${h.order_id} ${h.note}`.toLowerCase().includes(coinHistorySearch.toLowerCase())).length} records</p>
+    <div style={{ maxHeight: 380, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+      {adminCoinHistory.filter(h => !coinHistorySearch.trim() || `${h.email} ${h.type} ${h.order_id} ${h.note}`.toLowerCase().includes(coinHistorySearch.toLowerCase())).map(h => {
+        const isRedeemPaid = h.type === "redeem_paid";
+        const isRefund = h.type === "refund";
+        const label = isRedeemPaid ? "💰 Redeem Paid ✅" : isRefund ? "↩️ Refund" : h.type === "redeem" ? "💰 Redeem" : (h.type || "").replace(/_/g, " ");
+        return (
+        <div key={h.id} style={{ border: isRedeemPaid ? "1.5px solid #bbf7d0" : "1px solid #e2e8f0", borderRadius: 12, padding: 12, background: isRedeemPaid ? "#f0fdf4" : "#fff", display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ flex: 1, minWidth: 160 }}>
+            <b style={{ fontSize: 13 }}>{h.email}</b>
+            <div style={{ fontSize: 12, color: "#334155", marginTop: 2, textTransform: "capitalize", fontWeight: 800 }}>{label} {h.order_id ? `• Order: ${h.order_id}` : ""}</div>
+            {h.note && <div style={{ fontSize: 12, color: "#64748b", marginTop: 2, lineHeight: 1.5, wordBreak: "break-all" }}>{h.note}</div>}
+            {/* UTR BOX - Sirf Redeem Paid me dikhega */}
+            {isRedeemPaid && h.note && (
+              <div style={{ marginTop: 6, background: "#fff", border: "1px solid #bbf7d0", borderRadius: 8, padding: "7px 10px", fontSize: 12 }}>
+                <span style={{ color: "#16a34a", fontWeight: 900 }}>✅ Payment Successfully Sent! </span>
+                <span style={{ color: "#334155" }}>UTR: <b>{h.note.includes("UTR") ? h.note.split("UTR")[1].replace(":", "").replace("No:", "").trim() : h.note}</b></span>
+              </div>
+            )}
+            <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>{h.created_at ? new Date(h.created_at).toLocaleString("en-IN") : "-"}</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontWeight: 900, fontSize: 14, color: (h.coins_change || 0) >= 0 ? "#16a34a" : "#dc2626" }}>{(h.coins_change || 0) >= 0 ? "+" : ""}{h.coins_change} Coins</div>
+            {h.amount > 0 && <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 800 }}>₹{h.amount}</div>}
+          </div>
+        </div>
+        );
+      })}
+      {adminCoinHistory.length === 0 && <p style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: 20 }}>No coin history yet. User jab claim / redeem karega, yaha dikhega.</p>}
+    </div>
+  </div>
+)}
 
                     {/* === ACTIVITY LOG TAB === */}
                     {adminTab === "activity" && (
