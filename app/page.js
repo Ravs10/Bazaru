@@ -345,7 +345,8 @@ const [showEditProfile, setShowEditProfile] = useState(false);
 const [editName, setEditName] = useState("");
 const [editPhone, setEditPhone] = useState("");
 const [editUpi, setEditUpi] = useState("");
-
+const [redeemProofs, setRedeemProofs] = useState({});
+const [payingId, setPayingId] = useState(null);
 const [isRedeeming, setIsRedeeming] = useState(false);
 
 const handleRedeem = async () => {
@@ -2256,89 +2257,146 @@ const loadAdminCoinHistory = async () => {
                         </div>
                       </div>
                     )}
-
-                    {/* === APPROVALS TAB - View Screenshot === */}
+{/* === APPROVALS TAB - PROFESSIONAL PAYMENT FLOW === */}
 {adminTab === "approvals" && canSee("approvals") && (
   <div>
     {approvals.length === 0 ? (
-      <p style={{ padding: 20, textAlign: "center", color: "#94a3b8" }}>No pending requests!</p>
+      <div style={{ padding: 30, textAlign: "center", background: "#fff", borderRadius: 16, border: "1px dashed #e2e8f0" }}>
+        <div style={{ fontSize: 32 }}>🎉</div>
+        <p style={{ fontWeight: 800, marginTop: 8 }}>No pending requests!</p>
+        <p style={{ fontSize: 12, color: "#94a3b8" }}>Sab clear hai, koi Redeem / Cashback pending nahi hai.</p>
+      </div>
     ) : approvals.map(req => {
-      const isRedeem = req.type === "cashback" && req.amount === 40 && req.target_email && req.target_email.includes("@");
+      // PROFESSIONAL CHECK: Sirf ₹40 wala Cashback = Redeem hai, chahe target_email kuch bhi ho
+      const isRedeem = req.type === "cashback" && Number(req.amount) === 40;
+      const proofVal = redeemProofs[req.id] || "";
+      const isPaying = payingId === req.id;
       return (
-      <div key={req.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
-        <div style={{ fontSize: 13, fontWeight: 800 }}>{isRedeem ? "💰 REDEEM" : req.type.toUpperCase()} Request {isRedeem ? "— 800 Coins → ₹40" : ""}</div>
-        <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
-          From: <b>{req.requested_by}</b>
-          {req.type === 'delete_product' ? <span> • Delete: <b>{req.target_email}</b></span>
-            : req.type === 'edit_product' ? <span> • Edit: <b>{(() => { try { const d = req.product_data ? (typeof req.product_data === "string" ? JSON.parse(req.product_data) : req.product_data) : JSON.parse(req.target_email); return d.title || req.target_email; } catch (e) { return req.target_email; } })()}</b></span>
-            : req.type === 'cashback' ? <span> • Cashback: <b>₹{req.amount}</b> • Order ID: <b>{req.target_email}</b><br /><span style={{ color: "#92400e", fontWeight: 700 }}>{isRedeem ? "User ne 800 Coins Redeem kiye hai. Pehle UPI pe ₹40 bhejo, fir UTR daal ke Payment Done dabao." : "Check EarnKaro Dashboard for this order. Approve only if order is confirmed and delivered."}</span></span>
-            : <span> → <b>{req.target_email}</b></span>}
-          {req.type === 'coins' && <span> • Coins: <b>+{req.amount}</b></span>}
-          {req.type === 'make_admin' && <span> • Make Admin: <b>{req.make_admin ? "YES" : "NO"}</b></span>}
-        </div>
-        {req.type === 'cashback' && req.screenshot_url && (
-          <div style={{ marginTop: 8 }}>
-            <a href={req.screenshot_url} target="_blank" rel="noopener noreferrer" style={{ background: "#e0e7ff", color: "#4338ca", padding: "7px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12, display: "inline-block" }}>
-              📸 View Order Screenshot
-            </a>
-            <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4, wordBreak: "break-all" }}>{req.screenshot_url}</div>
-          </div>
-        )}
-        {isSuperAdmin ? (
-          <div style={{ marginTop: 10 }}>
-            {/* ===== REDEEM KE LIYE - UTR / PROOF BOX ===== */}
-            {isRedeem && (
-              <input
-                id={`proof-${req.id}`}
-                placeholder="UTR No. / Payment Proof Link daalo — Ex: 402938475612"
-                className="bz-input"
-                style={{ width: "100%", marginBottom: 8 }}
-              />
-            )}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={async () => {
-                if (isRedeem) {
-                  const proof = document.getElementById(`proof-${req.id}`)?.value?.trim();
-                  if (!proof) return notify("Pehle UTR / Payment Proof daalo! Bina Proof ke Payment Done nahi hoga.", "error");
-                  // 1. Wallet me ₹40 daalo
-                  const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", req.target_id).single();
-                  await supabase.from("profiles").update({ wallet_balance: (prof?.wallet_balance || 0) + 40 }).eq("id", req.target_id);
-                  // 2. Approval Done + Proof save karo
-                  await supabase.from("approvals").update({ status: "approved", screenshot_url: proof }).eq("id", req.id);
-                  // 3. History me likh do
-                  await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "redeem_paid", coins_change: 0, amount: 40, note: `Redeem Paid ✅ UTR/Proof: ${proof}` }]);
-                  notify("Payment Done! User ke Wallet me ₹40 aa gaya ✅");
-                } else {
-                  await approveRequest(req);
-                  return;
-                }
-                loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
-              }}>{isRedeem ? "✅ Payment Done" : "Approve"}</button>
-              <button className="bz-ghost" style={{ padding: "8px 14px", fontSize: 12, background: "#fee2e2", color: "#dc2626" }} onClick={async () => {
-                if (!confirm(isRedeem ? "Reject karna hai? 800 Coins user ko wapas mil jayenge." : "Reject karna hai?")) return;
-                const { error: rejErr } = await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id);
-                if (rejErr) return notify("Reject Failed: " + rejErr.message, "error");
-                if (isRedeem && req.target_id) {
-                  const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
-                  if (prof) {
-                    await supabase.from("profiles").update({ coins: (prof.coins || 0) + 800 }).eq("id", req.target_id);
-                    await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "refund", coins_change: 800, amount: 0, note: "Redeem Rejected - 800 Coins Refunded ✅" }]);
-                  }
-                }
-                notify(isRedeem ? "Rejected! 800 Coins User ko wapas kar diye ✅" : "Rejected!");
-                loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
-              }}>Reject</button>
+      <div key={req.id} style={{ background: isRedeem ? "linear-gradient(180deg, #fff7ed 0%, #fff 55%)" : "#fff", border: isRedeem ? "1.5px solid #fdba74" : "1px solid #e2e8f0", borderRadius: 16, padding: 16, marginBottom: 12, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+        
+        {/* HEADER */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <span style={{ fontSize: 20 }}>{isRedeem ? "💰" : req.type === "cashback" ? "🛒" : "📋"}</span>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 900 }}>{isRedeem ? "REDEEM REQUEST" : req.type.toUpperCase() + " REQUEST"}</div>
+              <div style={{ fontSize: 11, color: "#94a3b8" }}>ID: {String(req.id).slice(0, 8)} • {new Date(req.created_at).toLocaleString("en-IN")}</div>
             </div>
           </div>
-        ) : (
-          <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 8, fontWeight: 700 }}>Waiting for Super Admin...</div>
+          <span style={{ background: "#fef3c7", color: "#92400e", fontSize: 11, fontWeight: 900, padding: "5px 10px", borderRadius: 20 }}>⏳ PENDING</span>
+        </div>
+
+        {/* USER + AMOUNT BOX */}
+        <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
+          <div style={{ flex: 1, background: "#f8fafc", borderRadius: 12, padding: 12 }}>
+            <div style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>USER</div>
+            <div style={{ fontSize: 13, fontWeight: 800, wordBreak: "break-all" }}>{req.requested_by}</div>
+            {isRedeem && <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>Target: {req.target_email}</div>}
+          </div>
+          <div style={{ width: 110, background: "#111827", borderRadius: 12, padding: 12, textAlign: "center", color: "#fff" }}>
+            <div style={{ fontSize: 11, opacity: 0.7 }}>{isRedeem ? "PAY AMOUNT" : "AMOUNT"}</div>
+            <div style={{ fontSize: 20, fontWeight: 900 }}>₹{req.amount}</div>
+            {isRedeem && <div style={{ fontSize: 10, color: "#fbbf24" }}>800 Coins → ₹40</div>}
+          </div>
+        </div>
+
+        {/* ORDER SCREENSHOT - Agar hai to */}
+        {req.type === 'cashback' && req.screenshot_url && !isRedeem && (
+          <div style={{ marginTop: 10 }}>
+            <a href={req.screenshot_url} target="_blank" rel="noopener noreferrer" style={{ background: "#e0e7ff", color: "#4338ca", padding: "8px 12px", borderRadius: 8, fontWeight: 800, fontSize: 12, display: "inline-block" }}>📸 View Order Screenshot</a>
+          </div>
         )}
+
+        {/* ===== PROFESSIONAL PAYMENT FLOW - SIRF REDEEM KE LIYE ===== */}
+        {isRedeem && isSuperAdmin && (
+          <div style={{ marginTop: 14, borderTop: "1px dashed #fed7aa", paddingTop: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 900, color: "#9a3412" }}>💳 PAYMENT FLOW — 3 STEP ME COMPLETE KARO</div>
+            
+            {/* STEP 1 */}
+            <div style={{ display: "flex", gap: 10, marginTop: 10, alignItems: "flex-start" }}>
+              <span style={{ background: "#ea580c", color: "#fff", width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900, flexShrink: 0 }}>1</span>
+              <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.5 }}>
+                <b>UPI se ₹40 bhejo</b> — PhonePe / GPay / Paytm se user ko payment karo. User ka UPI / Email upar diya hai.
+              </div>
+            </div>
+
+            {/* STEP 2 - UTR INPUT - YEHI WO BOX HAI */}
+            <div style={{ display: "flex", gap: 10, marginTop: 10, alignItems: "flex-start" }}>
+              <span style={{ background: "#ea580c", color: "#fff", width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900, flexShrink: 0 }}>2</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>UTR / Transaction ID daalo <span style={{ color: "#dc2626" }}>*</span></div>
+                <input
+                  value={proofVal}
+                  onChange={e => setRedeemProofs(p => ({ ...p, [req.id]: e.target.value }))}
+                  placeholder="Ex: 402938475612 / T240501..."
+                  style={{ width: "100%", padding: "11px 12px", borderRadius: 10, border: proofVal ? "1.5px solid #16a34a" : "1.5px solid #e2e8f0", outline: "none", fontSize: 13, fontWeight: 700, background: "#fff" }}
+                />
+                <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>12-digit UTR PhonePe / GPay ke History me milta hai. Bina iske Payment Done nahi hoga.</div>
+              </div>
+            </div>
+
+            {/* STEP 3 - BUTTONS */}
+            <div style={{ display: "flex", gap: 10, marginTop: 12, alignItems: "flex-start" }}>
+              <span style={{ background: "#ea580c", color: "#fff", width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900, flexShrink: 0 }}>3</span>
+              <div style={{ flex: 1, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  disabled={!proofVal.trim() || isPaying}
+                  style={{ flex: 1, minWidth: 140, padding: "11px", borderRadius: 10, border: "none", cursor: (!proofVal.trim() || isPaying) ? "not-allowed" : "pointer", background: (!proofVal.trim() || isPaying) ? "#cbd5e1" : "#16a34a", color: "#fff", fontWeight: 900, fontSize: 13, opacity: isPaying ? 0.7 : 1 }}
+                  onClick={async () => {
+                    const proof = proofVal.trim();
+                    if (!proof) return notify("Pehle UTR daalo!", "error");
+                    if (proof.length < 6) return notify("UTR bahut chhota hai, sahi UTR daalo!", "error");
+                    setPayingId(req.id);
+                    try {
+                      const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", req.target_id).single();
+                      await supabase.from("profiles").update({ wallet_balance: (prof?.wallet_balance || 0) + 40 }).eq("id", req.target_id);
+                      await supabase.from("approvals").update({ status: "approved", screenshot_url: proof }).eq("id", req.id);
+                      await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "redeem_paid", coins_change: 0, amount: 40, note: `Redeem Paid ✅ UTR: ${proof}` }]);
+                      setRedeemProofs(p => { const n = { ...p }; delete n[req.id]; return n; });
+                      notify("✅ Payment Done! Wallet me ₹40 aa gaya");
+                    } catch(e) { notify("Error: " + e.message, "error"); }
+                    setPayingId(null);
+                    loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
+                  }}
+                >{isPaying ? "⏳ Processing..." : "✅ PAYMENT DONE"}</button>
+
+                <button
+                  style={{ padding: "11px 16px", borderRadius: 10, border: "none", background: "#fee2e2", color: "#dc2626", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
+                  onClick={async () => {
+                    if (!confirm("Reject karna hai? 800 Coins user ko wapas mil jayenge.")) return;
+                    await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id);
+                    if (req.target_id) {
+                      const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
+                      if (prof) {
+                        await supabase.from("profiles").update({ coins: (prof.coins || 0) + 800 }).eq("id", req.target_id);
+                        await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "refund", coins_change: 800, amount: 0, note: "Redeem Rejected - 800 Coins Refunded ✅" }]);
+                      }
+                    }
+                    notify("Rejected! 800 Coins wapas kar diye ✅");
+                    loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
+                  }}
+                >❌ Reject & Refund</button>
+              </div>
+            </div>
+            {!proofVal.trim() && <div style={{ fontSize: 11, color: "#dc2626", fontWeight: 700, marginTop: 8, textAlign: "center" }}>⚠️ Pehle UTR daalo, tabhi PAYMENT DONE button green hoga</div>}
+          </div>
+        )}
+
+        {/* NON-REDEEM KE LIYE PURANA APPROVE / REJECT */}
+        {!isRedeem && isSuperAdmin && (
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button className="bz-primary" style={{ padding: "9px 16px", fontSize: 12 }} onClick={() => approveRequest(req)}>Approve</button>
+            <button className="bz-ghost" style={{ padding: "9px 16px", fontSize: 12, background: "#fee2e2", color: "#dc2626" }} onClick={() => rejectRequest(req)}>Reject</button>
+          </div>
+        )}
+        {!isSuperAdmin && <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 10, fontWeight: 700 }}>Waiting for Super Admin...</div>}
       </div>
       );
     })}
   </div>
 )}
-                    {/* === SETTINGS TAB === */}
+
+                                    {/* === SETTINGS TAB === */}
                     {adminTab === "settings" && isSuperAdmin && (
                       <div>
                         <div style={{ background: "linear-gradient(135deg,#fef3c7,#fde68a)", border: "1px solid #fcd34d", borderRadius: 12, padding: 14, marginBottom: 16 }}>
