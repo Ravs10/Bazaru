@@ -346,16 +346,24 @@ const [editName, setEditName] = useState("");
 const [editPhone, setEditPhone] = useState("");
 const [editUpi, setEditUpi] = useState("");
 
+const [isRedeeming, setIsRedeeming] = useState(false);
+
 const handleRedeem = async () => {
+  if (isRedeeming) return;
   if (coins < 800) return notify("800 Coins chahiye Redeem ke liye!", "error");
   if (!confirm("800 Coins Redeem karke ₹40 lena hai?")) return;
+
+  setIsRedeeming(true);
   const newCoins = coins - 800;
   const { error } = await supabase.from("profiles").update({ coins: newCoins }).eq("id", user.id);
-  if (error) return notify("Redeem Failed: " + error.message, "error");
+  if (error) { setIsRedeeming(false); return notify("Redeem Failed: " + error.message, "error"); }
+
   await supabase.from("coin_history").insert([{ user_id: user.id, email: user.email, type: "redeem", coins_change: -800, amount: 40, note: "Redeem Request: 800 Coins -> Rs.40" }]);
   await supabase.from("approvals").insert([{ type: "cashback", requested_by: user.email, target_email: user.email, target_id: user.id, amount: 40, status: "pending" }]);
-  setCoins(newCoins);
-  notify("Redeem Request Sent! Admin Approve karte hi ₹40 Wallet me aayega 🎉");
+
+  setCoins(0);
+  setIsRedeeming(false);
+  notify("Redeem Request Sent! 800 Coins kat gaye, ₹40 Pending me aa gaya 🎉");
   loadCoinHistory();
 };
 
