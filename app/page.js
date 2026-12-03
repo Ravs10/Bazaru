@@ -851,6 +851,49 @@ const loadAdminCoinHistory = async () => {
     setCoinAdjustTarget(null); setCoinAdjustAmount(""); setCoinAdjustReason(""); setCoinAdjustMode("add");
     loadAllUsers(); loadCoinHistory(coinAdjustTarget.id); loadActivityLog(); loadAdminCoinHistory();
   };
+// ===== 1. ADMIN - SIRF RECOMMEND KAREGA =====
+const handleAdminRecommend = async (req, recommend) => {
+  if (!confirm(`Super Admin ko ye bheju ki is request ko ${recommend === "accept" ? "ACCEPT" : "REJECT"} karna chahiye?`)) return;
+  try {
+    const { error } = await supabase.from("approvals").update({ admin_recommendation: recommend, admin_by: user?.email, admin_note: recommend === "accept" ? "Admin ne Accept karne ko bola hai" : "Admin ne Reject karne ko bola hai", status: "pending" }).eq("id", req.id);
+    if (error) throw error;
+    try { await supabase.from("notifications").insert([{ user_id: req.target_id, email: req.requested_by, title: "Admin Recommendation - Redeem", message: `Admin (${user?.email}) ne aapki ₹${req.amount} Redeem ko ${recommend === "accept" ? "ACCEPT" : "REJECT"} karne ko bola hai. Final Super Admin lega.`, type: "redeem_admin_recommend", is_read: false }]); } catch(e){}
+    notify(`✅ Recommendation Super Admin ko bhej di!`);
+    loadApprovals(); loadAllUsers();
+  } catch(e) { notify("Error: " + e.message, "error"); }
+};
+
+// ===== 2. SUPER ADMIN - FINAL DECISION - EK HI FUNCTION =====
+const handleSuperAdminFinal = async (req, action, utr = "") => {
+  if (action === "approve" && !utr) return notify("UTR daalo pehle!", "error");
+  if (!confirm(action === "approve" ? `₹${req.amount} Pay karke Approve karna hai? UTR: ${utr}` : `Final Reject karna hai? Coins wapas jayenge.`)) return;
+  try {
+    if (action === "approve") {
+      await supabase.from("approvals").update({ status: "approved", screenshot_url: utr }).eq("id", req.id);
+      const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", req.target_id).single();
+      await supabase.from("profiles").update({ wallet_balance: (prof?.wallet_balance || 0) + Number(req.amount) }).eq("id", req.target_id);
+      await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "redeem_paid", coins_change: 0, amount: Number(req.amount), note: `Redeem Paid ✅ UTR: ${utr} | Admin Recommendation: ${req.admin_recommendation || "none"}` }]);
+      try { await supabase.from("notifications").insert([{ user_id: req.target_id, email: req.requested_by, title: "Payment Successfully Sent! ✅", message: `Aapke ₹${req.amount} bhej diye gaye hai. UTR No: ${utr}. Wallet check karo!`, type: "redeem_paid", is_read: false }]); } catch(e){}
+      notify("✅ Payment Done + UTR Save ho gaya!");
+    } else {
+      let refundCoins = Math.round(Number(req.amount) * 20);
+      try {
+        const { data: hist } = await supabase.from("coin_history").select("*").eq("user_id", req.target_id).eq("type", "redeem").order("created_at", { ascending: false }).limit(5);
+        const match = (hist || []).find(h => Number(h.amount) === Number(req.amount));
+        if (match) refundCoins = Math.abs(match.coins_change);
+        else if (hist && hist[0]) refundCoins = Math.abs(hist[0].coins_change);
+      } catch(e){}
+      await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id);
+      const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
+      if (prof) {
+        await supabase.from("profiles").update({ coins: (prof.coins || 0) + refundCoins }).eq("id", req.target_id);
+        await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "refund", coins_change: refundCoins, amount: 0, note: `Redeem Rejected by Super Admin - ${refundCoins} Coins Refunded ✅` }]);
+      }
+      notify(`❌ Rejected + ${refundCoins} Coins Refund ho gaye!`);
+    }
+    loadApprovals(); loadAllUsers(); if (typeof loadAdminCoinHistory === "function") loadAdminCoinHistory();
+  } catch(e) { notify("Error: " + e.message, "error"); }
+};
   const approveRequest = async (req) => {
     if (!isSuperAdmin) return notify("Only Super Admin can approve!", "error");
     if (req.type === 'cashback') {
