@@ -2262,14 +2262,16 @@ const loadAdminCoinHistory = async () => {
   <div>
     {approvals.length === 0 ? (
       <p style={{ padding: 20, textAlign: "center", color: "#94a3b8" }}>No pending requests!</p>
-    ) : approvals.map(req => (
+    ) : approvals.map(req => {
+      const isRedeem = req.type === "cashback" && req.amount === 40 && req.target_email && req.target_email.includes("@");
+      return (
       <div key={req.id} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
-        <div style={{ fontSize: 13, fontWeight: 800 }}>{req.type.toUpperCase()} Request</div>
+        <div style={{ fontSize: 13, fontWeight: 800 }}>{isRedeem ? "💰 REDEEM" : req.type.toUpperCase()} Request {isRedeem ? "— 800 Coins → ₹40" : ""}</div>
         <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
           From: <b>{req.requested_by}</b>
           {req.type === 'delete_product' ? <span> • Delete: <b>{req.target_email}</b></span>
             : req.type === 'edit_product' ? <span> • Edit: <b>{(() => { try { const d = req.product_data ? (typeof req.product_data === "string" ? JSON.parse(req.product_data) : req.product_data) : JSON.parse(req.target_email); return d.title || req.target_email; } catch (e) { return req.target_email; } })()}</b></span>
-            : req.type === 'cashback' ? <span> • Cashback: <b>₹{req.amount}</b> • Order ID: <b>{req.target_email}</b><br /><span style={{ color: "#92400e", fontWeight: 700 }}>Check EarnKaro Dashboard for this order. Approve only if order is confirmed and delivered.</span></span>
+            : req.type === 'cashback' ? <span> • Cashback: <b>₹{req.amount}</b> • Order ID: <b>{req.target_email}</b><br /><span style={{ color: "#92400e", fontWeight: 700 }}>{isRedeem ? "User ne 800 Coins Redeem kiye hai. Pehle UPI pe ₹40 bhejo, fir UTR daal ke Payment Done dabao." : "Check EarnKaro Dashboard for this order. Approve only if order is confirmed and delivered."}</span></span>
             : <span> → <b>{req.target_email}</b></span>}
           {req.type === 'coins' && <span> • Coins: <b>+{req.amount}</b></span>}
           {req.type === 'make_admin' && <span> • Make Admin: <b>{req.make_admin ? "YES" : "NO"}</b></span>}
@@ -2282,36 +2284,60 @@ const loadAdminCoinHistory = async () => {
             <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4, wordBreak: "break-all" }}>{req.screenshot_url}</div>
           </div>
         )}
-        {req.type === 'cashback' && !req.screenshot_url && (
-          <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 6 }}>No screenshot provided by user.</div>
-        )}
         {isSuperAdmin ? (
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={() => approveRequest(req)}>Approve</button>
-            <button className="bz-ghost" style={{ padding: "8px 14px", fontSize: 12, background: "#fee2e2", color: "#dc2626" }} onClick={async () => {
-              const isRedeem = req.type === "cashback" && req.amount === 40 && req.target_email && req.target_email.includes("@");
-              if (!confirm(isRedeem ? "Reject karna hai? 800 Coins user ko wapas mil jayenge." : "Reject karna hai?")) return;
-              const { error: rejErr } = await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id);
-              if (rejErr) return notify("Reject Failed: " + rejErr.message, "error");
-              if (isRedeem && req.target_id) {
-                const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
-                if (prof) {
-                  await supabase.from("profiles").update({ coins: (prof.coins || 0) + 800 }).eq("id", req.target_id);
-                  await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "refund", coins_change: 800, amount: 0, note: "Redeem Rejected - 800 Coins Refunded ✅" }]);
+          <div style={{ marginTop: 10 }}>
+            {/* ===== REDEEM KE LIYE - UTR / PROOF BOX ===== */}
+            {isRedeem && (
+              <input
+                id={`proof-${req.id}`}
+                placeholder="UTR No. / Payment Proof Link daalo — Ex: 402938475612"
+                className="bz-input"
+                style={{ width: "100%", marginBottom: 8 }}
+              />
+            )}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="bz-primary" style={{ padding: "8px 14px", fontSize: 12 }} onClick={async () => {
+                if (isRedeem) {
+                  const proof = document.getElementById(`proof-${req.id}`)?.value?.trim();
+                  if (!proof) return notify("Pehle UTR / Payment Proof daalo! Bina Proof ke Payment Done nahi hoga.", "error");
+                  // 1. Wallet me ₹40 daalo
+                  const { data: prof } = await supabase.from("profiles").select("wallet_balance").eq("id", req.target_id).single();
+                  await supabase.from("profiles").update({ wallet_balance: (prof?.wallet_balance || 0) + 40 }).eq("id", req.target_id);
+                  // 2. Approval Done + Proof save karo
+                  await supabase.from("approvals").update({ status: "approved", screenshot_url: proof }).eq("id", req.id);
+                  // 3. History me likh do
+                  await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "redeem_paid", coins_change: 0, amount: 40, note: `Redeem Paid ✅ UTR/Proof: ${proof}` }]);
+                  notify("Payment Done! User ke Wallet me ₹40 aa gaya ✅");
+                } else {
+                  await approveRequest(req);
+                  return;
                 }
-              }
-              notify(isRedeem ? "Rejected! 800 Coins User ko wapas kar diye ✅" : "Rejected!");
-              loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
-            }}>Reject</button>
+                loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
+              }}>{isRedeem ? "✅ Payment Done" : "Approve"}</button>
+              <button className="bz-ghost" style={{ padding: "8px 14px", fontSize: 12, background: "#fee2e2", color: "#dc2626" }} onClick={async () => {
+                if (!confirm(isRedeem ? "Reject karna hai? 800 Coins user ko wapas mil jayenge." : "Reject karna hai?")) return;
+                const { error: rejErr } = await supabase.from("approvals").update({ status: "rejected" }).eq("id", req.id);
+                if (rejErr) return notify("Reject Failed: " + rejErr.message, "error");
+                if (isRedeem && req.target_id) {
+                  const { data: prof } = await supabase.from("profiles").select("coins").eq("id", req.target_id).single();
+                  if (prof) {
+                    await supabase.from("profiles").update({ coins: (prof.coins || 0) + 800 }).eq("id", req.target_id);
+                    await supabase.from("coin_history").insert([{ user_id: req.target_id, email: req.requested_by, type: "refund", coins_change: 800, amount: 0, note: "Redeem Rejected - 800 Coins Refunded ✅" }]);
+                  }
+                }
+                notify(isRedeem ? "Rejected! 800 Coins User ko wapas kar diye ✅" : "Rejected!");
+                loadApprovals(); loadAllUsers(); loadAdminCoinHistory();
+              }}>Reject</button>
+            </div>
           </div>
         ) : (
           <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 8, fontWeight: 700 }}>Waiting for Super Admin...</div>
         )}
       </div>
-    ))}
+      );
+    })}
   </div>
 )}
-
                     {/* === SETTINGS TAB === */}
                     {adminTab === "settings" && isSuperAdmin && (
                       <div>
